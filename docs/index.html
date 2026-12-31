@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liam Studio</title>
+<style>
+:root {
+  --ink: #20211f;
+  --muted: #6a6d68;
+  --accent: #ff592d;
+  --edge: #e3e3de;
+  --gutter: clamp(18px, 3vw, 32px);
+  --mono: "FiraCode Nerd Font Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(.2,.75,.22,1);
+  font-family: "Inter", system-ui, sans-serif;
+  color: var(--ink);
+  background: #f6f6f3;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body, h1, h2, h3, p { margin: 0; }
+body { min-height: 100vh; }
+main { width: min(1060px, calc(100% - 9vw)); margin: auto; padding: 0 0 90px; }
+button, input, a { font: inherit; color: inherit; margin: 0; }
+button, a { cursor: pointer; background: none; border: 0; padding: 0; text-decoration: none; }
+button, .icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background .18s, color .18s, transform .2s, opacity .2s;
+}
+button:disabled { opacity: .6; cursor: default; }
+button:active:not(:disabled), .icon:active { transform: scale(.98); }
+button:focus, a:focus, input:focus { outline: none; }
+button:focus-visible, a:focus-visible, input:focus-visible { filter: brightness(1.15); }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+header, .transport-head, .library-head, .batch-title, .master-volume,
+.status, .links, .batch-label, .take-info, h1 {
+  display: flex; align-items: center;
+}
+header, .transport-head, .library-head, .batch-title { justify-content: space-between; }
+header { height: 104px; gap: 15px; }
+h1, h2 { font-family: "Inter Display", "Inter", sans-serif; font-weight: 630; font-size: 26px; letter-spacing: -.85px; }
+h1 { gap: 13px; white-space: nowrap; }
+.mark { display: flex; align-items: center; gap: 3px; transform: skew(-13deg); margin-inline: 2px 1px; }
+.mark i { display: block; background: var(--accent); width: 4px; height: 14px; border-radius: 1px; }
+.mark i:nth-child(2) { height: 26px; }
+.mark i:nth-child(3) { height: 34px; }
+.mark i:nth-child(4) { height: 22px; }
+.mark i:last-child { height: 11px; }
+.master-volume { gap: 13px; }
+.master-volume svg { width: 19px; height: 19px; }
+.master-volume output { width: 4ch; font: 12px var(--mono); text-align: right; color: #555853; }
+#volume {
+  appearance: none; width: 119px; height: 34px; cursor: pointer;
+  background: linear-gradient(to right, var(--ink) var(--level), #d7d9d4 var(--level)) center / 100% 3px no-repeat;
+}
+#volume::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+#volume::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 0; background: var(--ink); }
+#volume:focus-visible, #volume:hover { --ink: #e74c26; }
+.transport, .batch {
+  background: #fff; border-radius: 18px; overflow: hidden;
+  box-shadow: 0 0 0 1px var(--edge), 0 3px 7px #25261d04;
+}
+.transport {
+  padding: 26px var(--gutter); position: relative;
+  background: radial-gradient(ellipse at 50% 125%, #fff0e7, transparent 63%), #fff;
+}
+.transport-head { position: relative; min-height: 58px; }
+.transport-meta {
+  display: flex; gap: 20px; align-items: center; opacity: 0; transform: translateY(5px);
+  transition: opacity .24s, transform .4s var(--ease);
+}
+.expanded .transport-meta { opacity: 1; transform: none; transition-delay: .12s; }
+.expanded { background: white; }
+.monitor { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .46s var(--ease), opacity .32s, margin .46s var(--ease); }
+.monitor > div { overflow: hidden; min-height: 0; }
+.expanded .monitor { grid-template-rows: 1fr; opacity: 1; margin-top: 20px; }
+.monitor .peaks { color: var(--accent); }
+#record-clock {
+  font-family: "Inter", sans-serif; font-weight: 480; font-size: clamp(38px, 4.7vw, 56px);
+  letter-spacing: -.055em; font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+#record-clock .fraction { color: #9c9f9e; }
+.status { gap: 8px; color: var(--muted); font-size: 13px; font-weight: 480; }
+.dot { display: block; width: 7px; height: 7px; border-radius: 50%; background: #929795; }
+.dot.idle { background: #279e70; box-shadow: 0 0 0 4px #279e7014; }
+.dot.recording { background: var(--accent); animation: pulse 1.45s infinite; }
+.dot.saving { background: #fdc179; }
+#transport, #batch, .dialog-actions button {
+  border-radius: 10px; font-weight: 580; font-size: 14px; letter-spacing: -.2px;
+  padding: 0 18px; height: 42px; gap: 9px; white-space: nowrap;
+}
+#transport {
+  position: absolute; right: 50%; transform: translateX(50%); border-radius: 28px;
+  transition: right .46s var(--ease), transform .46s var(--ease), background .2s, color .2s;
+  color: #fff; background: #e7471d; height: 50px; padding-inline: 22px; font-size: 15px;
+  box-shadow: inset 0 1px 0 #ffffff47, 0 3px 6px #be4b191c;
+}
+#transport:hover:enabled { background: #f65226; }
+.expanded #transport { right: 0; transform: none; background: #ffe8df; color: #b7330e; box-shadow: none; }
+.expanded #transport:hover:enabled { background: #ffdbcd; }
+.symbol { border-radius: 50%; background: currentColor; width: 12px; height: 12px; transition: border-radius .24s; }
+.expanded .symbol { border-radius: 2px; }
+#error { font-size: 14px; color: #af3617; margin: 14px 3px 0; }
+.library { margin-top: 42px; }
+.library-head { margin: 0 0 18px; }
+h2 { font-size: 25px; }
+#batch, .dialog-actions button {
+  background: #fff; border: 1px solid #d9d9d4; height: 40px; padding: 0 15px;
+  box-shadow: 0 1px 2px #18191309;
+}
+#batch svg { width: 16px; height: 16px; stroke-width: 2; }
+#batch:hover:enabled, #batch:focus-visible, .dialog-actions [value=cancel]:hover { background: #e9eae5; }
+.batch { margin-bottom: 22px; }
+.batch-title {
+  padding: 14px var(--gutter); gap: 12px; background: #fcfcfa;
+  border-bottom: 1px solid var(--edge);
+}
+.batch-label { gap: 11px; flex: 1; min-width: 0; }
+.batch-label svg { color: #62655f; }
+h3 { font-weight: 620; font-size: 16px; letter-spacing: -.35px; min-width: 0; }
+.batch-title, .take { position: relative; cursor: grab; user-select: none; }
+.batch-title, .take-info, .clock { touch-action: none; }
+.rename-input { user-select: text; }
+body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
+.dragging .drag-source { opacity: .45; }
+.drop-before, .drop-after { position: relative; }
+.drop-before::after, .drop-after::after {
+  content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: 3px;
+  background: var(--accent); pointer-events: none;
+}
+.drop-after::after { inset: auto 0 0; }
+.rename-input {
+  position: absolute; inset: 0; width: 100%; min-width: 0;
+  font: inherit; color: inherit; font-weight: 580; font-size: 15px;
+  padding: 0; border: 0; border-radius: 3px; background: #fff2eb;
+}
+.batch-label h3, .take-info { position: relative; }
+.batch-label h3 { flex: 1; }
+.name.editing { visibility: hidden; }
+.name { display: inline; text-align: left; overflow-wrap: anywhere; letter-spacing: inherit; }
+.name:hover, .name:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.links { gap: 8px; margin-right: -8px; }
+.icon { width: 34px; height: 34px; color: #747874; }
+.icon svg { width: 18px; height: 18px; }
+.icon:hover, .icon:focus-visible { color: #171816; transform: translateY(-1px); }
+.delete:hover, .delete:focus-visible { color: #ce371a; }
+.empty { padding: 28px var(--gutter); color: var(--muted); font-size: 14px; }
+.take {
+  display: grid; grid-template-columns: auto 1fr auto auto; gap: 13px 16px;
+  align-items: center; padding: 20px var(--gutter) 17px; transition: background .25s;
+}
+.take + .take { border-top: 1px solid var(--edge); }
+.player { display: contents; }
+.player audio { display: none; }
+.take-info { grid-column: 2; grid-row: 1; min-width: 0; gap: 3px; align-items: flex-start; flex-direction: column; }
+.take-info .name { font-size: 15px; letter-spacing: -.24px; font-weight: 570; }
+.batch-label time { color: var(--muted); font-size: 12px; white-space: nowrap; font-weight: 450; }
+#downloads {
+  position: fixed; inset: auto; margin: 0; width: 162px; color: var(--ink);
+  border: 1px solid var(--edge); border-radius: 12px; background: white; padding: 5px;
+  box-shadow: 0 10px 36px #1517141a, 0 2px 5px #1517140a;
+}
+#downloads a { display: flex; align-items: center; gap: 9px; padding: 10px; border-radius: 7px; font-size: 13px; }
+#downloads a:hover, #downloads a:focus-visible { background: #f5f5f1; }
+#downloads svg { width: 15px; height: 15px; }
+.take .links { grid-area: 1 / 4; }
+.play {
+  grid-area: 1 / 1; width: 40px; height: 40px; border-radius: 50%;
+  background: #222422; color: #fff;
+}
+.play:hover, .play:focus-visible, .playing .play { background: #ef4f25; }
+.play::before {
+  content: ""; width: 0; height: 0; margin-left: 3px;
+  border-block: 6px solid transparent; border-left: 10px solid currentColor;
+}
+.playing .play::before {
+  width: 10px; height: 12px; margin: 0; border: 0;
+  background: linear-gradient(to right,currentColor 0 35%,transparent 35% 65%,currentColor 65%);
+}
+.clock { grid-area: 1 / 3; font: 12px var(--mono); white-space: nowrap; color: var(--muted); }
+.wave { position: relative; height: 65px; min-width: 0; }
+.take .wave { grid-area: 2 / 1 / auto / -1; }
+.peaks { position: absolute; inset: 0; display: flex; align-items: center; color: #828983; }
+.peaks i { flex: 1; min-width: 0; height: max(2px, var(--peak, 0%)); }
+.peaks i::before {
+  content: ""; display: block; width: min(2px, 69%); height: 100%;
+  margin-inline: auto; background: currentColor; border-radius: 2px;
+}
+.peaks.elapsed { color: var(--accent); clip-path: inset(0 calc(100% - var(--progress, 0%)) 0 0); }
+.wave input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; }
+.wave:has(input:focus-visible) { background: #fff4ee; }
+dialog {
+  color: var(--ink); border: 0; border-radius: 18px; width: min(412px,calc(100% - 32px));
+  padding: 26px; box-shadow: 0 18px 60px #17171530;
+}
+dialog h2 { font-size: 22px; }
+dialog::backdrop { background: #181a1966; backdrop-filter: blur(4px); }
+dialog p { margin: 13px 0 0; line-height: 1.5; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 24px; }
+.dialog-actions [value=confirm] { background: var(--ink); color: white; border: 0; }
+.dialog-actions .danger[value=confirm] { background: #c03a19; }
+@keyframes halo { 0%, 20% { box-shadow: 0 0 0 0 #ffffff60; } 75%, 100% { box-shadow: 0 0 0 8px #ffffff00; } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px #ff56252a; } }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes reveal { from { opacity: 0; transform: scaleY(.4); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  header, .transport, .library, .batch, .take, dialog[open] { animation: enter .56s var(--ease) backwards; }
+  .transport { animation-delay: 65ms; }
+  .library { animation-delay: 145ms; }
+  .batch, .take { animation-duration: .38s; }
+  .wave { animation: reveal .75s .18s var(--ease) backwards; }
+  .transport:not(.expanded) .symbol { animation: halo 2.2s ease-out infinite; }
+  #downloads:popover-open { animation: enter .16s var(--ease); }
+  .expanded .wave { animation: reveal .52s var(--ease); }
+  #live-peaks i { transition: height .12s linear; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (max-width: 620px) {
+  main { width: calc(100% - 32px); }
+  header { height: 80px; }
+  h1, h2 { font-size: 21px; }
+  h1 { gap: 8px; }
+  .mark { gap: 2px; }
+  .mark i { width: 3px; }
+  .mark i:nth-child(3) { height: 27px; }
+  .mark i:nth-child(2) { height: 21px; }
+  .master-volume { gap: 7px; }
+  #volume { width: 16vw; }
+  .master-volume output { display: none; }
+  .transport { border-radius: 17px; padding-block: 18px; }
+  .transport-meta { gap: 5px; align-items: start; flex-direction: column-reverse; }
+  .status { font-size: 11px; gap: 5px; }
+  #record-clock { font-size: 29px; }
+  #transport, #batch { font-size: 13px; gap: 7px; padding-inline: 12px; height: 39px; }
+  .symbol { width: 9px; height: 9px; }
+  .transport-head { min-height: 48px; }
+  .library { margin-top: 27px; }
+  .library-head { margin-bottom: 13px; }
+  .batch-title { padding-block: 10px; }
+  .batch-label { gap: 8px; }
+  h3, .take-info .name { font-size: 14px; }
+  .links { gap: 0; }
+  .take { gap: 10px; padding-block: 16px; }
+  .batch-label time { font-size: 11px; }
+  .play { width: 34px; height: 34px; }
+  .clock { font-size: 11px; }
+  .wave { height: 52px; }
+}
+@media (max-width: 390px) {
+  :root { --gutter: 14px; }
+  .batch-label { flex-wrap: wrap; gap: 4px 8px; }
+  #record-clock { font-size: 24px; }
+  #transport { font-size: 12px; padding-inline: 8px; }
+  .take { column-gap: 8px; }
+}
+[hidden], .public .editor-only { display: none !important; }
+.public .take, .public .batch-title { cursor: auto; }
+.public .batch-label, .public .take-info { touch-action: auto; }
+.public .name:hover { text-decoration: none; }
+.actions { display: flex; align-items: center; gap: 10px; }
+#publish, #open-local {
+  background: var(--ink); color: white; height: 40px; padding-inline: 17px;
+  font-weight: 560; font-size: 14px; border-radius: 10px; display: inline-flex; align-items: center;
+}
+#publish:hover, #open-local:hover { background: #41433f; }
+.take .wave { cursor: text; touch-action: none; user-select: none; }
+.wave input { pointer-events: none; }
+.playhead {
+  position: absolute; top: 0; bottom: 0; width: 16px; transform: translateX(-50%); left: var(--progress, 0%);
+  display: flex; justify-content: center; touch-action: none; cursor: ew-resize;
+}
+.playhead::before { content: ""; background: var(--accent); width: 2px; border-radius: 1px; }
+.playhead::after { content: ""; position: absolute; top: 0; width: 8px; height: 7px; background: var(--accent); clip-path: polygon(0 0,100% 0,100% 55%,50% 100%,0 55%); }
+.selection {
+  position: absolute; inset: 0 var(--right) 0 var(--left); background: #ff6a3020;
+  border-inline: 1px solid #fb6b40; pointer-events: none;
+}
+.wave.selected .peaks:not(.elapsed) { color: #b0b5b2; }
+.selected .peaks.elapsed { clip-path: inset(0 calc(100% - var(--progress)) 0 var(--left)); }
+.selection .handle {
+  position: absolute; top: 27%; width: 14px; height: 46%; display: grid; place-items: center;
+  pointer-events: auto; cursor: ew-resize; touch-action: none;
+}
+.handle::before { content: ""; height: 100%; width: 5px; border-radius: 3px; background: #ef572e; }
+.handle.left { left: -7px; }
+.handle.right { right: -7px; }
+.icon.download { width: auto; min-width: 34px; padding: 0 8px; }
+.download .selection-text {
+  overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 560;
+  max-width: 0; opacity: 0; transition: max-width .3s var(--ease), opacity .18s, margin .3s;
+}
+.has-selection .download { color: #b63c14; }
+.has-selection .selection-text { opacity: 1; max-width: 160px; margin-left: 6px; }
+.take { grid-template-columns: auto minmax(0,1fr) auto auto; }
+.take .wave .peaks { pointer-events: none; }
+#crop-dialog { width: min(460px, calc(100% - 36px)); }
+.ghost {
+  position: fixed; pointer-events: none; z-index: 10; border-radius: 13px;
+  background: white; box-shadow: 0 18px 44px #33241124, 0 0 0 1px #f2673955;
+  overflow: hidden; opacity: .96; transform: scale(.975) rotate(-.55deg);
+  animation: lift .2s var(--ease);
+}
+.ghost * { pointer-events: none; animation: none !important; }
+.ghost .links { visibility: hidden; }
+.drag-source { opacity: .22; }
+@keyframes lift { from { transform: scale(1); opacity: .7; } }
+.drop-before, .drop-after { background: #fff6ef; }
+.drop-before::after, .drop-after::after { inset-inline: 8px; border-radius: 4px; box-shadow: 0 0 8px #ff522a40; }
+.drop-before > .take-info, .drop-before > .play, .drop-before .batch-label { transform: translateY(4px); }
+.take-info, .batch-label { transition: transform .16s var(--ease); }
+@media (max-width: 620px) {
+  .take { column-gap: 6px; }
+  .take .links { gap: 0; }
+  .icon, .icon.download { min-width: 28px; width: 28px; padding: 0; }
+  .has-selection .download { width: auto; }
+  .has-selection .clock { display: none; }
+  .has-selection .selection-text { font-size: 11px; max-width: 80px; white-space: normal; text-align: left; }
+  .actions { gap: 6px; }
+  #batch, #publish, #open-local { font-size: 12px; padding: 0 10px; height: 36px; }
+  .batch-label { flex-wrap: wrap; }
+  .batch-label time { font-size: 11px; }
+  .take-info .name { font-size: 13px; }
+  .clock { font-size: 10px; }
+}
+
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span aria-hidden="true" class="mark"><i></i><i></i><i></i><i></i><i></i></span>Liam Studio</h1>
+    <label class="master-volume" title="Playback volume">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z M16 9q2.5 3 0 6 M19 6q5 6 0 12"/></svg>
+      <input id="volume" type="range" min="0" max="200" value="80" aria-label="Playback volume">
+      <output for="volume" id="volume-level"></output>
+    </label>
+  </header>
+  <section hidden class="transport" id="recorder" aria-label="Recorder">
+    <div class="transport-head">
+      <div class="transport-meta">
+        <div id="record-clock" aria-label="Elapsed recording time">
+          <span id="minutes">00:00</span><span class="fraction" id="fraction">.0</span>
+        </div>
+        <p class="status" role="status"><span id="dot" class="dot"></span><span id="status">Connecting</span></p>
+      </div>
+      <button id="transport" type="button" disabled>
+        <span class="symbol" aria-hidden="true"></span><span id="action">Start recording</span>
+      </button>
+    </div>
+    <div class="monitor">
+      <div><div class="wave" aria-hidden="true"><div class="peaks" id="live-peaks"></div></div></div>
+    </div>
+  </section>
+  <p id="error" role="alert" hidden></p>
+  <section class="library" aria-labelledby="library-title">
+    <div class="library-head">
+      <h2 id="library-title">Recordings</h2>
+      <div class="actions">
+        <a href="http://127.0.0.1:8765/" hidden id="open-local">Open studio</a>
+        <button id="batch" class="editor-only" disabled type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+        New batch
+        </button>
+        <button id="publish" class="editor-only" disabled type="button">Publish</button>
+      </div>
+    </div>
+    <div id="library"></div>
+  </section>
+</main>
+<div id="downloads" popover="manual" aria-label="Download take"></div>
+<dialog id="crop-dialog">
+  <form method="dialog">
+    <h2>Crop take</h2>
+    <p id="crop-info"></p>
+    <div class="dialog-actions">
+      <button value="cancel">Cancel</button>
+      <button value="confirm">Save crop</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="editor" aria-labelledby="editor-title">
+  <form method="dialog">
+    <h2 id="editor-title"></h2>
+    <p id="editor-description"></p>
+    <div class="dialog-actions">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button class="danger" id="editor-confirm" value="confirm">Delete</button>
+    </div>
+  </form>
+</dialog>
+<script>
+const get = id => document.getElementById(id);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function scrollBehavior() {
+  return reduceMotion.matches ? "instant" : "smooth";
+}
+function highlight(element) {
+  if (!reduceMotion.matches) {
+    element.animate([{backgroundColor: "#ffebe1"}, {backgroundColor: "transparent"}], {duration: 750});
+  }
+}
+const transport = get("transport");
+const batchButton = get("batch");
+const volume = get("volume");
+let status = "idle";
+let signature = "";
+let busy = false;
+let available = false;
+let refreshing = false;
+let mutationError = "";
+let pendingDelete;
+let activeAudio;
+let meterPending = false;
+let audioContext, masterGain;
+function showVolume() {
+  volume.style.setProperty("--level", Number(volume.value) / 2 + "%");
+  get("volume-level").textContent = volume.value + "%";
+  volume.setAttribute("aria-valuetext", volume.value + "%");
+  if (masterGain) masterGain.gain.setTargetAtTime(Number(volume.value) / 100, audioContext.currentTime, .012);
+}
+function connectAudio(audio) {
+  if (!audioContext) {
+    audioContext = new AudioContext();
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = Number(volume.value) / 100;
+    masterGain.connect(audioContext.destination);
+  }
+  const source = audioContext.createMediaElementSource(audio);
+  source.connect(masterGain);
+  return source;
+}
+
+function icon(kind) {
+  const paths = {
+    crop: "M6 3v13a2 2 0 0 0 2 2h13M3 6h13a2 2 0 0 1 2 2v13",
+    folder: "M2 18V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z",
+    download: "M12 3v11m-5-5 5 5 5-5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
+    trash: "M3 6h18M9 6V3h6v3M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7",
+  };
+  const ns = "http://www.w3.org/2000/svg";
+  const image = document.createElementNS(ns, "svg");
+  image.setAttribute("viewBox", "0 0 24 24");
+  image.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", paths[kind]);
+  image.append(path);
+  return image;
+}
+
+const liveBars = Array.from({length: 288}, () => node("i"));
+get("live-peaks").replaceChildren(...liveBars);
+try {
+  const saved = localStorage.getItem("p525-playback-volume");
+  if (saved !== null) volume.value = saved;
+} catch {}
+showVolume();
+volume.addEventListener("input", () => {
+  showVolume();
+  try { localStorage.setItem("p525-playback-volume", volume.value); } catch {}
+});
+
+function batchLabel(id) {
+  return id === "default" ? "Default batch" : "Batch " + id.slice(17, 25).replaceAll("-", ":");
+}
+const dateFormat = new Intl.DateTimeFormat("en", {month: "short", day: "numeric", year: "numeric"});
+
+function node(tag, klass, content) {
+  const item = document.createElement(tag);
+  if (klass) item.className = klass;
+  if (content) item.textContent = content;
+  return item;
+}
+function timecode(seconds) {
+  const whole = Math.floor(seconds || 0);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+function paintMeter(peaks, seconds) {
+  const offset = liveBars.length - peaks.length;
+  liveBars.forEach((bar, index) => {
+    const height = peaks[index - offset] || 0;
+    bar.style.setProperty("--peak", `${height * 92}%`);
+  });
+  get("minutes").textContent = timecode(seconds).padStart(5, "0");
+  get("fraction").textContent = "." + Math.floor(seconds * 10) % 10;
+}
+async function updateMeter() {
+  if (status !== "recording" || meterPending || document.hidden) return;
+  meterPending = true;
+  try {
+    const res = await fetch("/api/meter");
+    if (res.ok && status === "recording") {
+      const {peaks, seconds} = await res.json();
+      if (status === "recording") paintMeter(peaks, seconds);
+    }
+  } catch {} finally {
+    meterPending = false;
+  }
+}
+const publicPage = location.hostname !== "127.0.0.1";
+const site = "https://liammaclean216.github.io/liam-studio/";
+const local = "http://127.0.0.1:8765/";
+const params = new URLSearchParams(location.hash.slice(1));
+if (location.hash) history.replaceState(null, "", location.pathname);
+let parts = {};
+const publishButton = get("publish");
+function fileUrl(path) {
+  return (publicPage ? "./" : "/") + path;
+}
+async function getFile(path) {
+  const chunks = [];
+  const count = parts[path] || 1;
+  for (let i = 0; i < count; i++) {
+    const response = await fetch(fileUrl(path) + (count > 1 ? "." + i : ""));
+    if (!response.ok) throw new Error("Could not load this file.");
+    chunks.push(await response.blob());
+  }
+  const type = path.endsWith(".wav") ? "audio/wav" : path.endsWith(".zip") ? "application/zip" : "audio/midi";
+  return new Blob(chunks, {type});
+}
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = node("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function downloadLink(link, path, name, selection) {
+  link.href = fileUrl(path);
+  link.download = name;
+  if (!parts[path] && !selection) return;
+  link.addEventListener("click", async event => {
+    event.preventDefault();
+    try {
+      const blob = await getFile(path);
+      saveBlob(selection ? await cutFile(blob, selection) : blob, name);
+    } catch (error) {
+      message(error.message);
+    }
+  });
+}
+
+function stopAudio() {
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio.currentTime = 0;
+    activeAudio.dispatchEvent(new Event("timeupdate"));
+    activeAudio = null;
+  }
+}
+async function openStudio() {
+  const key = "liam-studio-launch";
+  if (publicPage) {
+    if (params.get("linked")) localStorage.setItem(key, params.get("linked"));
+    const linked = localStorage.getItem(key);
+    if (linked) {
+      get("recorder").hidden = false;
+      transport.disabled = false;
+      get("open-local").hidden = false;
+      transport.onclick = () => {
+        stopAudio();
+        location.assign(local + "#record=" + encodeURIComponent(linked));
+      };
+    }
+    const response = await fetch("./library.json", {cache: "no-store"});
+    if (!response.ok) throw new Error("The published library is unavailable.");
+    const state = await response.json();
+    parts = state.parts || {};
+    library(state);
+    if (state.batches.length === 0) list.append(node("p", "empty", "No recordings published yet."));
+    return;
+  }
+  if (params.has("pair")) {
+    const response = await fetch("/api/pair", {method: "POST", body: params.get("pair")});
+    if (!response.ok) throw new Error("This pairing link has expired.");
+    const link = crypto.randomUUID();
+    localStorage.setItem(key, link);
+    location.replace(site + "#linked=" + link);
+    return;
+  }
+  await refresh();
+  if (!available) return;
+  if (params.get("record") && params.get("record") === localStorage.getItem(key) && status === "idle") {
+    await change("start");
+  }
+  transport.onclick = () => change(status === "recording" ? "stop" : "start");
+  batchButton.onclick = () => change("batch");
+  publishButton.onclick = async () => {
+    if (busy || !confirm("Publish all visible recordings and their MIDI and WAV downloads publicly on GitHub Pages? Earlier versions can remain in Git history.")) return;
+    busy = true;
+    buttons();
+    publishButton.textContent = "Publishing…";
+    try {
+      await request("publish");
+      publishButton.textContent = "Published";
+      setTimeout(() => { publishButton.textContent = "Publish"; }, 4000);
+    } catch (error) {
+      publishButton.textContent = "Publish";
+      mutationError = error.message;
+      message(mutationError);
+    } finally {
+      busy = false;
+      buttons();
+    }
+  };
+  setInterval(() => { if (!document.hidden || status === "recording") refresh(); }, 1500);
+  setInterval(updateMeter, 135);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+}
+// Studio tracks use 500 ticks per beat at 120 BPM, or one tick per millisecond.
+function cutMidi(bytes, start, end) {
+  let offset = 22, tick = 0, last = 0;
+  const track = [];
+  const held = new Map();
+  const sustained = new Map();
+  const pedal = new Set();
+  function readDelta() {
+    let value = 0;
+    for (let i = 0; i < 4 && offset < bytes.length; i++) {
+      const byte = bytes[offset++];
+      value = value * 128 + (byte & 127);
+      if (byte < 128) return value;
+    }
+    throw new Error("Invalid MIDI length.");
+  }
+  function emit(time, event) {
+    let delta = time - last;
+    const encoded = [delta & 127];
+    while ((delta >>>= 7)) encoded.unshift(128 | (delta & 127));
+    track.push(...encoded);
+    for (const byte of event) track.push(byte);
+    last = time;
+  }
+  function restoreNotes() {
+    for (const [id, note] of sustained) {
+      emit(0, note);
+      emit(0, [128 + (id >> 7), id & 127, 64]);
+    }
+    for (const note of held.values()) emit(0, note);
+  }
+  let started = false;
+  while (offset < bytes.length) {
+    tick += readDelta();
+    const index = offset;
+    const status = bytes[offset++];
+    if (status === 255 || tick > end) break;
+    if (!started && tick >= start) {
+      restoreNotes();
+      started = true;
+    }
+    const kind = status >> 4, channel = status & 15;
+    const length = status === 240 ? readDelta() : (kind === 12 || kind === 13 ? 1 : 2);
+    offset += length;
+    const event = bytes.subarray(index, offset);
+    const id = channel * 128 + event[1];
+    if (kind === 9 && event[2]) {
+      held.set(id, event);
+      sustained.delete(id);
+    } else if (kind === 8 || kind === 9) {
+      if (pedal.has(channel) && held.has(id)) sustained.set(id, held.get(id));
+      held.delete(id);
+    } else if (kind === 11 && event[1] === 64) {
+      if (event[2] >= 64) pedal.add(channel);
+      else {
+        pedal.delete(channel);
+        for (const key of sustained.keys()) if (key >> 7 === channel) sustained.delete(key);
+      }
+    }
+    if (tick >= start || kind > 10) emit(Math.max(0, tick - start), event);
+  }
+  if (!started) restoreNotes();
+  for (const id of held.keys()) emit(end - start, [128 + (id >> 7), id & 127, 64]);
+  for (const channel of pedal) emit(end - start, [176 + channel, 64, 0]);
+  emit(end - start, [255, 47, 0]);
+  const header = bytes.slice(0, 22);
+  new DataView(header.buffer).setUint32(18, track.length);
+  return new Blob([header, new Uint8Array(track)], {type: "audio/midi"});
+}
+async function cutFile(blob, {start, end}) {
+  const header = await blob.slice(0, 65536).arrayBuffer();
+  const view = new DataView(header);
+  if (view.getUint32(0) === 0x4d546864) {
+    return cutMidi(new Uint8Array(await blob.arrayBuffer()), Math.round(start * 1000), Math.round(end * 1000));
+  }
+  let rate, frameSize;
+  for (let p = 12; p + 8 <= view.byteLength;) {
+    const tag = view.getUint32(p);
+    const size = view.getUint32(p + 4, true);
+    if (tag === 0x666d7420) {
+      rate = view.getUint32(p + 12, true);
+      frameSize = view.getUint16(p + 20, true);
+    }
+    if (tag === 0x64617461 && rate && frameSize) {
+      const first = Math.round(start * rate) * frameSize;
+      const last = Math.min(size, Math.round(end * rate) * frameSize);
+      view.setUint32(4, p + last - first, true);
+      view.setUint32(p + 4, last - first, true);
+      return new Blob([header.slice(0, p + 8), blob.slice(p + 8 + first, p + 8 + last)], {type: "audio/wav"});
+    }
+    p += 8 + size + size % 2;
+  }
+  throw new Error("This WAV could not be cropped.");
+}
+let selectedPlayer;
+let editingCrop;
+function clearSelection() {
+  selectedPlayer?.clear();
+  selectedPlayer = null;
+}
+document.addEventListener("pointerdown", event => {
+  if (event.target.closest("#downloads, dialog, .has-selection .wave, .has-selection .links, .has-selection .play")) return;
+  clearSelection();
+});
+function cropDialog(row) {
+  const player = row.takePlayer;
+  if (!player.range()) {
+    player.select(0, 1);
+    row.querySelector(".wave").scrollIntoView({block: "nearest", behavior: scrollBehavior()});
+    return;
+  }
+  editingCrop = row;
+  const {start, end} = player.range();
+  get("crop-info").textContent = "Keep " + start.toFixed(2) + "s to " + end.toFixed(2) + "s in both MIDI and WAV?";
+  get("crop-dialog").showModal();
+}
+get("crop-dialog").querySelector("form").onsubmit = async event => {
+  event.preventDefault();
+  get("crop-dialog").close();
+  if (event.submitter.value !== "confirm") return;
+  const row = editingCrop;
+  const range = row.takePlayer.range();
+  if (!range) return;
+  stopAudio();
+  await change("crop", {batch: row.closest(".batch").dataset.id, take: row.dataset.id,
+    revision: row.dataset.revision, ...range});
+};
+
+function takePlayer(batch, take) {
+  const base = `take/${batch}/${take}`;
+  const path = base + "/performance.wav";
+  const player = node("div", "player");
+  const audio = node("audio");
+  audio.preload = "none";
+  let source;
+  if (!parts[path]) audio.src = fileUrl(path);
+  const button = node("button", "play");
+  button.type = "button";
+  const wave = node("div", "wave");
+  const peaks = node("div", "peaks");
+  const elapsed = node("div", "peaks elapsed");
+  const range = node("div", "selection");
+  const cursor = node("span", "playhead");
+  range.append(node("span", "handle left"), node("span", "handle right"));
+  range.hidden = true;
+  const seek = node("input");
+  seek.type = "range";
+  seek.min = "0";
+  seek.max = "1000";
+  seek.value = "0";
+  seek.disabled = true;
+  seek.setAttribute("aria-label", "Playback position");
+  const clock = node("span", "clock", "0:00 / –:––");
+  wave.append(peaks, elapsed, range, seek, cursor);
+  player.append(button, wave, clock, audio);
+  let title, frame, objectUrl;
+  let duration = 0;
+  let disposed = false;
+  let selection = null;
+  let position = 0;
+  function setPosition(fraction) {
+    position = Math.min(selection?.end ?? 1, Math.max(selection?.start ?? 0, fraction));
+    if (audio.src && duration) audio.currentTime = position * duration;
+    display();
+  }
+  function display() {
+    wave.style.setProperty("--progress", position * 100 + "%");
+    seek.value = Math.round(position * 1000);
+    const seconds = position * duration;
+    seek.setAttribute("aria-valuetext", timecode(seconds) + " of " + timecode(duration));
+    const reading = timecode(seconds) + " / " + (duration ? timecode(duration) : "–:––");
+    if (clock.textContent !== reading) clock.textContent = reading;
+  }
+  function update() {
+    if (duration) position = audio.currentTime / duration;
+    if (selection && (position < selection.start - .0001 || position >= selection.end)) {
+      setPosition(selection.start);
+    }
+    display();
+  }
+  function animate() {
+    update();
+    if (!audio.paused && !disposed) frame = requestAnimationFrame(animate);
+  }
+  function playerStatus() {
+    const playing = !audio.paused && !audio.ended;
+    player.classList.toggle("playing", playing);
+    button.setAttribute("aria-label", (playing ? "Pause " : "Play ") + title);
+    cancelAnimationFrame(frame);
+    animate();
+  }
+  function setDuration(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    duration = seconds;
+    seek.disabled = false;
+    display();
+  }
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) loadWaveform();
+  }, {rootMargin: "300px"});
+  let requested = false;
+  async function loadWaveform() {
+    if (requested || disposed) return;
+    requested = true;
+    observer.disconnect();
+    try {
+      const response = await fetch(fileUrl(base + "/waveform.json"));
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (disposed) return;
+      for (const sample of data.peaks) {
+        const bar = node("i");
+        bar.style.setProperty("--peak", sample * 92 + "%");
+        peaks.append(bar);
+        elapsed.append(bar.cloneNode());
+      }
+      setDuration(data.duration);
+    } catch {
+      if (!disposed) clock.textContent = "–:––";
+    }
+  }
+  observer.observe(wave);
+  queueMicrotask(() => {
+    const bounds = wave.getBoundingClientRect();
+    if (bounds.top < innerHeight + 300 && bounds.bottom >= 0) loadWaveform();
+  });
+
+  button.onclick = async () => {
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    if (activeAudio !== audio) stopAudio();
+    activeAudio = audio;
+    try {
+      source ??= connectAudio(audio);
+      await audioContext.resume();
+      if (parts[path] && !objectUrl) {
+        const blob = await getFile(path);
+        if (disposed || activeAudio !== audio) return;
+        audio.src = objectUrl = URL.createObjectURL(blob);
+        setPosition(position);
+      }
+      if (selection && position >= selection.end) setPosition(selection.start);
+      if (activeAudio === audio && !disposed) await audio.play();
+    } catch (error) {
+      if (error.name !== "AbortError") message("Couldn’t play “" + title + "”.");
+    }
+  };
+  seek.oninput = () => setPosition(Number(seek.value) / 1000);
+  audio.onplay = audio.onpause = playerStatus;
+  audio.onended = () => {
+    if (selection && activeAudio === audio) {
+      setPosition(selection.start);
+      audio.play().catch(playerStatus);
+    } else playerStatus();
+  };
+  audio.ontimeupdate = audio.onseeked = update;
+  audio.onloadedmetadata = () => setDuration(audio.duration);
+
+  function paintSelection() {
+    const row = player.closest(".take");
+    row.classList.toggle("has-selection", !!selection);
+    wave.classList.toggle("selected", !!selection);
+    range.hidden = !selection;
+    wave.style.setProperty("--left", (selection?.start ?? 0) * 100 + "%");
+    wave.style.setProperty("--right", (1 - (selection?.end ?? 1)) * 100 + "%");
+    const crop = row.querySelector(".crop");
+    if (crop) {
+      crop.title = selection ? "Crop to selection" : "Crop take";
+      crop.setAttribute("aria-label", crop.title);
+    }
+  }
+  const api = {
+    player,
+    name(value) { title = value; playerStatus(); },
+    range() {
+      return selection && {start: selection.start * duration, end: selection.end * duration};
+    },
+    select(a, b) {
+      if (!duration) return;
+      if (selectedPlayer !== api) clearSelection();
+      selectedPlayer = api;
+      const width = Math.min(1, .051 / duration);
+      const start = Math.min(1 - width, Math.max(0, Math.min(a, b)));
+      selection = {start, end: Math.min(1, Math.max(start + width, a, b))};
+      paintSelection();
+      setPosition(start);
+    },
+    adjust(mode, anchor, x) {
+      if (mode === "cursor") setPosition(x);
+      else if (mode === "left") api.select(Math.min(x, selection.end - .051 / duration), selection.end);
+      else if (mode === "right") api.select(selection.start, Math.max(selection.start + .051 / duration, x));
+      else api.select(anchor, x);
+    },
+    clear() { selection = null; paintSelection(); },
+    close() {
+      disposed = true;
+      if (selectedPlayer === api) selectedPlayer = null;
+      observer.disconnect();
+      audio.pause();
+      source?.disconnect();
+      if (activeAudio === audio) activeAudio = undefined;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      cancelAnimationFrame(frame);
+    }
+  };
+  return api;
+}
+function nameControl(batch, take, name) {
+  if (publicPage) return node("span", "name", name);
+  const button = node("button", "name", name);
+  button.type = "button";
+  button.title = "Click to rename";
+  button.setAttribute("aria-label", `Rename ${take ? "take" : "batch"} ${name}`);
+  button.addEventListener("click", () => {
+    const input = node("input", "rename-input");
+    input.value = name;
+    input.maxLength = 100;
+    input.setAttribute("aria-label", take ? "Take name" : "Batch name");
+    button.classList.add("editing");
+    button.after(input);
+    input.focus();
+    input.select();
+    input.addEventListener("keydown", event => {
+      if (event.isComposing) return;
+      if (event.key === "Escape") input.value = name;
+      if (event.key === "Enter" || event.key === "Escape") {
+        event.preventDefault();
+        input.blur();
+        button.focus();
+      }
+    });
+    input.addEventListener("blur", () => {
+      const value = input.value.trim();
+      input.remove();
+      button.classList.remove("editing");
+      if (value && value !== name) change("rename", {batch, take, name: value});
+    }, {once: true});
+  });
+  return button;
+}
+const downloads = get("downloads");
+function downloadMenu(button, batch, take, name) {
+  if (downloads.matches(":popover-open") && downloads.trigger === button) {
+    downloads.hidePopover();
+    return;
+  }
+  closeMenu();
+  downloads.trigger = button;
+  const selection = button.closest(".take").takePlayer.range();
+  downloads.replaceChildren();
+  const filename = name.replace(/[<>:"/\\|?*]/g, "_").trim() || take;
+  for (const ext of ["midi", "wav"]) {
+    const link = node("a");
+    link.append(icon("download"), "Download " + ext.toUpperCase());
+    downloadLink(link, `take/${batch}/${take}/performance.${ext}`, filename + "." + ext, selection);
+    link.addEventListener("click", () => downloads.hidePopover());
+    downloads.append(link);
+  }
+  const rect = button.getBoundingClientRect();
+  downloads.showPopover();
+  const right = rect.right + 5;
+  const left = right + downloads.offsetWidth < innerWidth - 6 ? right : Math.min(rect.left, innerWidth - downloads.offsetWidth - 8);
+  downloads.style.left = Math.max(6, left) + "px";
+  const top = left === right ? rect.top : rect.bottom + 6;
+  downloads.style.top = (top + downloads.offsetHeight > innerHeight
+    ? rect.top - downloads.offsetHeight - 6 : top) + "px";
+  downloads.firstElementChild.focus({preventScroll: true});
+}
+function closeMenu() {
+  if (downloads.matches(":popover-open")) downloads.hidePopover();
+}
+window.addEventListener("scroll", closeMenu, {passive: true});
+window.addEventListener("resize", closeMenu);
+document.addEventListener("pointerdown", event => {
+  if (!event.target.closest("#downloads, .download")) closeMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeMenu();
+});
+
+function editControls(batch, take, name, count, archiveName) {
+  const controls = node("div", "links");
+  if (!take) {
+    const zip = node("a", "icon zip");
+    downloadLink(zip, `batch/${batch}/download.zip`, archiveName || name + ".zip");
+    zip.title = "Download ZIP";
+    zip.setAttribute("aria-label", `Download ZIP for ${name}`);
+    zip.append(icon("download"));
+    controls.append(zip);
+  } else {
+    if (!publicPage) {
+      const crop = node("button", "icon crop");
+      crop.title = "Crop take";
+      crop.setAttribute("aria-label", crop.title);
+      crop.append(icon("crop"));
+      crop.addEventListener("click", () => cropDialog(crop.closest(".take")));
+      controls.append(crop);
+    }
+    const download = node("button", "icon download");
+    download.type = "button";
+    download.title = "Download MIDI or WAV";
+    download.setAttribute("aria-label", "Download " + name);
+    download.setAttribute("aria-controls", "downloads");
+    download.append(icon("download"), node("span", "selection-text", "Download selection"));
+    download.addEventListener("click", () => downloadMenu(download, batch, take, name));
+    controls.append(download);
+  }
+  if (publicPage) return controls;
+  const button = node("button", "icon delete");
+  button.type = "button";
+  button.title = `Delete ${take ? "take" : "batch"}`;
+  button.setAttribute("aria-label", `Delete ${take ? "take" : "batch"} ${name}`);
+  button.append(icon("trash"));
+  button.addEventListener("click", () => confirmDelete(batch, take, name, count));
+  controls.append(button);
+  return controls;
+}
+function confirmDelete(batch, take, name, count) {
+  if (busy) return;
+  const editor = get("editor");
+  pendingDelete = {batch, take};
+  get("editor-title").textContent = take ? "Delete take" : "Delete batch";
+  const description = get("editor-description");
+  const item = take || !count ? `“${name}”` : `“${name}” and its ${count} ${count === 1 ? "take" : "takes"}`;
+  description.textContent = `Move ${item} to the local trash folder?`;
+  editor.showModal();
+  editor.querySelector("[value=cancel]").focus();
+}
+get("editor").querySelector("form").addEventListener("submit", event => {
+  event.preventDefault();
+  get("editor").close();
+  if (event.submitter?.value === "confirm") change("delete", pendingDelete);
+});
+const list = get("library");
+let drag;
+function clearTarget() {
+  drag.marker?.classList.remove("drop-before", "drop-after");
+  drag.move = null;
+}
+function markTarget() {
+  clearTarget();
+  const {x, y, source, batch, take} = drag;
+  const bounds = list.getBoundingClientRect();
+  if (x < bounds.left - 15 || x > bounds.right + 15 || y < bounds.top - 24 || y > bounds.bottom + 24) return;
+  const panels = Array.from(list.children);
+  let parent = list;
+  if (take) {
+    parent = panels.find(panel => panel.getBoundingClientRect().bottom + 11 >= y) || panels.at(-1);
+  }
+  const targets = Array.from(parent.querySelectorAll(take ? ".take" : ".batch"));
+  const before = targets.find(target => {
+    const rect = target.getBoundingClientRect();
+    return y < rect.top + rect.height / 2;
+  });
+  if (before === source || (source.parentNode === parent && (before || null) === source.nextElementSibling)) return;
+  drag.marker = before || targets.at(-1) || parent.querySelector(".batch-title");
+  drag.marker.classList.add(before ? "drop-before" : "drop-after");
+  drag.move = {batch, take, destination: parent.dataset.id, before: before?.dataset.id};
+}
+function scrollDrag() {
+  if (!drag?.ghost) return;
+  const edge = 56;
+  const speed = Math.min(0, drag.y - edge) + Math.max(0, drag.y - innerHeight + edge);
+  if (speed) {
+    window.scrollBy(0, Math.sign(speed) * Math.min(16, Math.abs(speed) / 4));
+    markTarget();
+  }
+  drag.frame = requestAnimationFrame(scrollDrag);
+}
+list.addEventListener("dragstart", event => event.preventDefault());
+list.addEventListener("pointerdown", event => {
+  if (drag || busy || event.button !== 0 || event.target.closest(".rename-input")) return;
+  const row = event.target.closest(".take");
+  const panel = event.target.closest(".batch");
+  const wave = event.target.closest(".wave");
+  if (!panel || (publicPage && !wave)) return;
+  const rect = wave?.getBoundingClientRect();
+  drag = {
+    pointer: event.pointerId, source: row || panel, batch: panel.dataset.id, take: row?.dataset.id,
+    x: event.clientX, y: event.clientY, wave, rect, mode: event.target.closest(".playhead") ? "cursor" :
+      event.target.closest(".left") ? "left" : event.target.closest(".right") ? "right" : "select",
+    anchor: wave && (event.clientX - rect.left) / rect.width
+  };
+  if (wave) event.preventDefault();
+});
+document.addEventListener("pointermove", event => {
+  if (event.pointerId !== drag?.pointer) return;
+  if (!drag.ghost && !drag.editing) {
+    const dx = Math.abs(event.clientX - drag.x);
+    const dy = Math.abs(event.clientY - drag.y);
+    if (dx + dy < 5) return;
+    list.setPointerCapture(event.pointerId);
+    if (drag.wave && (publicPage || dx >= dy)) {
+      drag.editing = true;
+    } else {
+      const surface = drag.take ? drag.source : drag.source.querySelector(".batch-title");
+      const box = surface.getBoundingClientRect();
+      drag.ghost = node("div", "ghost");
+      drag.ghost.inert = true;
+      drag.ghost.append(surface.cloneNode(true));
+      drag.ghost.querySelector("audio")?.remove();
+      drag.ghost.style.width = box.width + "px";
+      drag.left = box.left;
+      drag.offset = Math.min(drag.y - box.top, box.height / 2);
+      document.body.append(drag.ghost);
+      document.body.classList.add("dragging");
+      drag.source.classList.add("drag-source");
+      drag.frame = requestAnimationFrame(scrollDrag);
+    }
+  }
+  if (drag.editing) {
+    drag.source.takePlayer.adjust(drag.mode, drag.anchor, (event.clientX - drag.rect.left) / drag.rect.width);
+    return;
+  }
+  drag.x = event.clientX;
+  drag.y = event.clientY;
+  drag.ghost.style.left = drag.left + "px";
+  drag.ghost.style.top = (drag.y - drag.offset) + "px";
+  markTarget();
+});
+async function endDrag(commit) {
+  if (!drag) return;
+  const {pointer, source, ghost, move, frame, wave, editing, anchor} = drag;
+  cancelAnimationFrame(frame);
+  clearTarget();
+  drag = null;
+  if (list.hasPointerCapture(pointer)) list.releasePointerCapture(pointer);
+  if (commit && wave && !ghost && !editing) source.takePlayer.adjust("cursor", anchor, anchor);
+  ghost?.remove();
+  source.classList.remove("drag-source");
+  document.body.classList.remove("dragging");
+  if (commit && move) {
+    await change("move", move);
+    const panel = list.querySelector(`[data-id="${move.destination || move.batch}"]`);
+    const item = move.take ? panel?.querySelector(`[data-id="${move.take}"]`) : panel;
+    if (item) highlight(item);
+  }
+}
+document.addEventListener("pointerup", event => {
+  if (event.pointerId === drag?.pointer) endDrag(true);
+});
+document.addEventListener("pointercancel", event => {
+  if (event.pointerId === drag?.pointer) endDrag(false);
+});
+list.addEventListener("lostpointercapture", event => {
+  if (event.pointerId === drag?.pointer) endDrag(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    endDrag(false);
+    clearSelection();
+  }
+});
+function library(state) {
+  const next = JSON.stringify([state.active, state.batches]);
+  if (next === signature || drag || document.querySelector(".rename-input")) return;
+  signature = next;
+  const target = get("library");
+  const existing = new Map(Array.from(target.children, group => [group.dataset.id, group]));
+  state.batches.forEach(group => {
+    const panel = existing.get(group.id) || node("section", "batch");
+    panel.dataset.id = group.id;
+    const prior = new Map(Array.from(panel.querySelectorAll(".take"), row => [row.dataset.id, row]));
+    const name = group.name || batchLabel(group.id);
+    const title = node("div", "batch-title");
+    const details = node("div", "batch-label");
+    details.append(icon("folder"));
+    const heading = node("h3");
+    heading.append(nameControl(group.id, null, name));
+    details.append(heading);
+    if (group.created) {
+      const date = node("time", "", dateFormat.format(new Date(group.created + "T12:00:00")));
+      date.dateTime = group.created;
+      details.append(date);
+    }
+    title.append(details, editControls(group.id, null, name, group.takes.length, group.download));
+    if (panel.firstChild) panel.firstChild.replaceWith(title);
+    else panel.append(title);
+    panel.querySelector(".empty")?.remove();
+    if (!group.takes.length) panel.append(node("p", "empty", "No takes yet."));
+    let after = title;
+    for (const {id: take, name: customName, revision = ""} of group.takes) {
+      const old = prior.get(take);
+      if (old && old.dataset.revision !== revision) {
+        old.takePlayer.close();
+        old.remove();
+        prior.delete(take);
+      }
+      const row = prior.get(take) || node("div", "take");
+      const takeName = customName || take;
+      if (!prior.has(take)) {
+        row.dataset.id = take;
+        row.dataset.revision = revision;
+        row.takePlayer = takePlayer(group.id, take);
+        row.append(node("div", "take-info"), row.takePlayer.player, node("div", "links"));
+      }
+      if (row.dataset.name !== takeName) {
+        row.dataset.name = takeName;
+        const info = row.querySelector(".take-info");
+        info.replaceChildren(nameControl(group.id, take, takeName));
+        row.takePlayer.name(takeName);
+        const controls = row.querySelector(".links");
+        controls.replaceWith(editControls(group.id, take, takeName));
+      }
+      if (after.nextSibling !== row) after.after(row);
+      after = row;
+      prior.delete(take);
+    }
+    for (const row of prior.values()) {
+      row.takePlayer.close();
+      row.remove();
+    }
+    const expected = target.children[state.batches.indexOf(group)];
+    if (expected !== panel) target.insertBefore(panel, expected || null);
+    existing.delete(group.id);
+  });
+  for (const panel of existing.values()) {
+    for (const row of panel.querySelectorAll(".take")) row.takePlayer.close();
+    panel.remove();
+  }
+}
+function buttons() {
+  transport.disabled = busy || !available || status === "saving";
+  batchButton.disabled = busy || !available || status !== "idle";
+  publishButton.disabled = batchButton.disabled;
+}
+function message(text) {
+  get("error").textContent = text || "";
+  get("error").hidden = !text;
+}
+function show(state) {
+  available = true;
+  const previousStatus = status;
+  status = state.status;
+  buttons();
+  get("status").textContent = {idle: "Ready", recording: "Recording", saving: "Saving take"}[status];
+  get("dot").className = `dot ${status}`;
+  get("action").textContent = status === "recording" ? "Stop recording" : status === "saving" ? "Saving…" : "Start recording";
+  transport.classList.toggle("recording", status === "recording");
+  get("recorder").classList.toggle("recording", status === "recording");
+  if (previousStatus !== status && status === "idle") paintMeter([], 0);
+  if (previousStatus !== status && status === "recording") { stopAudio(); updateMeter(); }
+  get("recorder").classList.toggle("expanded", status !== "idle");
+  if (previousStatus !== status && status === "recording") {
+    get("recorder").scrollIntoView({block: "nearest", behavior: scrollBehavior()});
+  }
+  message(mutationError || state.error);
+  const finished = previousStatus !== "idle" && status === "idle" && !state.error;
+  library(state);
+  if (finished) {
+    const newest = list.querySelector('.batch:first-child .take');
+    if (newest) {
+      newest.scrollIntoView({block: "nearest", behavior: scrollBehavior()});
+      highlight(newest);
+    }
+  }
+}
+async function request(action, data) {
+  const options = action ? {method: "POST"} : {};
+  if (data) {
+    options.headers = {"Content-Type": "application/json"};
+    options.body = JSON.stringify(data);
+  }
+  const res = await fetch(action ? `/api/${action}` : "/api/state", options);
+  const state = await res.json();
+  if (!res.ok) throw new Error(state.error || "The request failed.");
+  return state;
+}
+async function refresh() {
+  if (busy || refreshing) return;
+  refreshing = true;
+  try {
+    const state = await request();
+    if (!busy) show(state);
+  } catch {
+    if (!busy) {
+      available = false;
+      buttons();
+      get("dot").className = "dot";
+      get("status").textContent = "Disconnected";
+      get("action").textContent = "Disconnected";
+      message("The local recording server is unavailable.");
+    }
+  } finally {
+    refreshing = false;
+  }
+}
+async function change(action, data) {
+  if (action === "start") { clearSelection(); stopAudio(); }
+  busy = true;
+  mutationError = "";
+  buttons();
+  try {
+    show(await request(action, data));
+  } catch (err) {
+    mutationError = err.message;
+    message(mutationError);
+  } finally {
+    busy = false;
+    buttons();
+  }
+}
+document.body.classList.toggle("public", publicPage);
+get("recorder").hidden = publicPage;
+openStudio().catch(error => message(error.message));
+</script>
+</body>
+</html>
