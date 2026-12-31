@@ -271,6 +271,19 @@ dialog p { margin: 13px 0 0; line-height: 1.5; font-size: 14px; color: var(--mut
 .take { grid-template-columns: auto minmax(0,1fr) auto auto; }
 .take .wave .peaks { pointer-events: none; }
 #crop-dialog { width: min(460px, calc(100% - 36px)); }
+.wave.selected:has(.crop) { margin-bottom: 50px; }
+.wave .crop {
+  position: absolute; top: calc(100% + 12px); left: clamp(69px, var(--center), 100% - 69px);
+  transform: translateX(-50%); height: 36px; width: 138px; gap: 7px; border-radius: 20px;
+  color: #b63c14; background: #fff1eb; font-size: 13px; font-weight: 560;
+}
+.wave .crop svg { width: 16px; height: 16px; }
+.wave .crop:hover { background: #ffe2d5; }
+.wave .crop:active { transform: translateX(-50%) scale(.98); }
+@media (pointer: coarse) {
+  .wave .crop { height: 42px; }
+  .wave.selected:has(.crop) { margin-bottom: 56px; }
+}
 .ghost {
   position: fixed; pointer-events: none; z-index: 10; border-radius: 13px;
   background: white; box-shadow: 0 18px 44px #33241124, 0 0 0 1px #f2673955;
@@ -350,6 +363,9 @@ body.public .batch-title, body.public .clock { touch-action: auto; }
   .take .wave { grid-row: 3; margin-top: 10px; }
   .dialog-actions button { min-height: 44px; }
 }
+@media (max-width: 396px) {
+  .has-selection .clock .total { display: none; }
+}
 @media (max-width: 370px) {
   h1, h2 { font-size: 19px; }
   .take { column-gap: 7px; }
@@ -410,11 +426,11 @@ body.public .batch-title, body.public .clock { touch-action: auto; }
 <div id="downloads" popover="manual" aria-label="Download take"></div>
 <dialog id="crop-dialog">
   <form method="dialog">
-    <h2>Crop take</h2>
+    <h2>Crop to this selection?</h2>
     <p id="crop-info"></p>
     <div class="dialog-actions">
       <button value="cancel">Cancel</button>
-      <button value="confirm">Save crop</button>
+      <button value="confirm">Crop track</button>
     </div>
   </form>
 </dialog>
@@ -468,6 +484,7 @@ function icon(kind) {
     download: "M12 3v11m-5-5 5 5 5-5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
     trash: "M3 6h18M9 6V3h6v3M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7",
     restore: "M4 4v6h6 M4 10a8.5 8.5 0 1 1 1 8",
+    restart: "M3 4v6h6 M3.5 10a9 9 0 1 1 1.5 7 M12 7v5l3 2",
   };
   const ns = "http://www.w3.org/2000/svg";
   const image = document.createElementNS(ns, "svg");
@@ -630,7 +647,7 @@ async function openStudio() {
   transport.onclick = () => { if (status === "recording") change("stop"); };
   batchButton.onclick = () => change("batch");
   publishButton.onclick = async () => {
-    if (busy || !confirm("Publish all visible recordings and their MIDI and WAV downloads publicly on GitHub Pages? Earlier versions can remain in Git history.")) return;
+    if (busy || !confirm("Publish all tracks under Recordings and their MIDI and WAV downloads publicly on GitHub Pages? Trash stays private. Earlier versions can remain in Git history.")) return;
     busy = true;
     buttons();
     publishButton.textContent = "Publishing…";
@@ -751,26 +768,24 @@ function clearSelection() {
   selectedPlayer?.clear();
   selectedPlayer = null;
 }
-document.addEventListener("pointerdown", event => {
-  if (event.target.closest("#downloads, dialog, .has-selection .wave, .has-selection .links, .has-selection .play")) return;
+document.addEventListener("click", event => {
+  // Wait for the click so removing the crop action cannot move a button under the pointer.
+  if (event.target === list || event.target.closest("#downloads, dialog, .has-selection .wave, .has-selection .links, .has-selection .play")) return;
   clearSelection();
 });
 function cropDialog(row) {
   const player = row.takePlayer;
-  if (!player.range()) {
-    player.select(0, 1);
-    row.querySelector(".wave").scrollIntoView({block: "nearest", behavior: scrollBehavior()});
-    return;
-  }
+  if (!player.range()) return;
   editingCrop = row;
   const {start, end} = player.range();
-  get("crop-info").textContent = "Keep " + start.toFixed(2) + "s to " + end.toFixed(2) + "s in both MIDI and WAV?";
+  get("crop-info").textContent = "Only " + start.toFixed(2) + "s to " + end.toFixed(2) + "s of “" +
+    row.dataset.name + "” will be kept in both the MIDI and WAV files.";
   get("crop-dialog").showModal();
 }
 get("crop-dialog").querySelector("form").onsubmit = async event => {
   event.preventDefault();
   get("crop-dialog").close();
-  if (event.submitter.value !== "confirm") return;
+  if (event.submitter?.value !== "confirm") return;
   const row = editingCrop;
   const range = row.takePlayer.range();
   if (!range) return;
@@ -803,8 +818,19 @@ function takePlayer(batch, take) {
   seek.value = "0";
   seek.disabled = true;
   seek.setAttribute("aria-label", "Playback position");
-  const clock = node("span", "clock", "0:00 / –:––");
+  const clock = node("span", "clock");
+  const current = node("span", "", "0:00");
+  const total = node("span", "total", " / –:––");
+  clock.append(current, total);
   wave.append(peaks, elapsed, range, seek, cursor);
+  if (!publicPage && !batch.startsWith("deleted")) {
+    const crop = node("button", "crop", "Crop selection");
+    crop.type = "button";
+    crop.hidden = true;
+    crop.prepend(icon("crop"));
+    crop.onclick = () => cropDialog(crop.closest(".take"));
+    wave.append(crop);
+  }
   player.append(button, wave, clock, audio);
   let title, frame, objectUrl;
   let duration = 0;
@@ -821,8 +847,8 @@ function takePlayer(batch, take) {
     seek.value = Math.round(position * 1000);
     const seconds = position * duration;
     seek.setAttribute("aria-valuetext", timecode(seconds) + " of " + timecode(duration));
-    const reading = timecode(seconds) + " / " + (duration ? timecode(duration) : "–:––");
-    if (clock.textContent !== reading) clock.textContent = reading;
+    const reading = timecode(seconds);
+    if (current.textContent !== reading) current.textContent = reading;
   }
   function update() {
     if (duration) position = audio.currentTime / duration;
@@ -845,6 +871,7 @@ function takePlayer(batch, take) {
   function setDuration(seconds) {
     if (!Number.isFinite(seconds) || seconds <= 0) return;
     duration = seconds;
+    total.textContent = " / " + timecode(duration);
     seek.disabled = false;
     display();
   }
@@ -869,7 +896,7 @@ function takePlayer(batch, take) {
       }
       setDuration(data.duration);
     } catch {
-      if (!disposed) clock.textContent = "–:––";
+      if (!disposed) total.textContent = " / –:––";
     }
   }
   observer.observe(wave);
@@ -921,21 +948,30 @@ function takePlayer(batch, take) {
     wave.style.setProperty("--right", (1 - (selection?.end ?? 1)) * 100 + "%");
     const crop = row.querySelector(".crop");
     if (crop) {
-      crop.title = selection ? "Crop to selection" : "Crop take";
-      crop.setAttribute("aria-label", crop.title);
+      crop.hidden = !selection;
+      if (selection) wave.style.setProperty("--center", (selection.start + selection.end) * 50 + "%");
     }
   }
   const api = {
     player,
     play,
     toggle() { button.click(); },
+    restart() {
+      activate(api);
+      clearSelection();
+      setPosition(0);
+      play();
+    },
     reset() {
       if (selectedPlayer === api) clearSelection();
       audio.pause();
       setPosition(0);
       player.classList.remove("playing");
     },
-    name(value) { title = value; playerStatus(); },
+    name(value) {
+      title = value;
+      playerStatus();
+    },
     range() {
       return selection && {start: selection.start * duration, end: selection.end * duration};
     },
@@ -1061,14 +1097,14 @@ function editControls(batch, take, name, archiveName) {
     zip.append(icon("download"));
     controls.append(zip);
   } else if (take) {
-    if (!publicPage && !trashed) {
-      const crop = node("button", "icon crop");
-      crop.title = "Crop take";
-      crop.setAttribute("aria-label", crop.title);
-      crop.append(icon("crop"));
-      crop.addEventListener("click", () => cropDialog(crop.closest(".take")));
-      controls.append(crop);
-    }
+    const restart = node("button", "icon restart");
+    restart.type = "button";
+    restart.title = "Restart from zero (R)";
+    restart.setAttribute("aria-keyshortcuts", "R");
+    restart.setAttribute("aria-label", "Restart " + name);
+    restart.append(icon("restart"));
+    restart.onclick = () => restart.closest(".take").takePlayer.restart();
+    controls.append(restart);
     const download = node("button", "icon download");
     download.type = "button";
     download.title = "Download MIDI or WAV";
@@ -1103,13 +1139,17 @@ function editControls(batch, take, name, archiveName) {
 const list = get("library");
 let drag;
 document.addEventListener("keydown", event => {
-  if (event.code !== "Space" || event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
+  const restart = event.key.toLowerCase() === "r";
+  if ((!restart && event.code !== "Space") || event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
       event.target.closest("input:not([type=range]), textarea, [contenteditable], dialog, #downloads, summary") ||
       document.querySelector("dialog[open]")) return;
   const current = activePlayer || list.querySelector(".take")?.takePlayer;
   if (!current) return;
   event.preventDefault();
-  if (!event.repeat && !drag && status === "idle") current.toggle();
+  if (!event.repeat && !drag && status === "idle") {
+    if (restart) current.restart();
+    else current.toggle();
+  }
 });
 function clearTarget() {
   drag.marker?.classList.remove("drop-before", "drop-after");
@@ -1147,7 +1187,7 @@ function scrollDrag() {
 }
 list.addEventListener("dragstart", event => event.preventDefault());
 document.querySelector("main").addEventListener("pointerdown", event => {
-  if (drag || busy || event.button !== 0 || event.target.closest(".rename-input")) return;
+  if (drag || busy || event.button !== 0 || event.target.closest(".rename-input, .crop")) return;
   const row = event.target.closest(".take");
   const panel = event.target.closest(".batch");
   const wave = event.target.closest(".wave");
