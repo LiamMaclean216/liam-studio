@@ -298,7 +298,8 @@ dialog p { margin: 13px 0 0; line-height: 1.5; font-size: 14px; color: var(--mut
 .drop-before::after, .drop-after::after { inset-inline: 8px; border-radius: 4px; box-shadow: 0 0 8px #ff522a40; }
 .drop-before > .take-info, .drop-before > .play, .drop-before .batch-label { transform: translateY(4px); }
 .take-info, .batch-label { transition: transform .16s var(--ease); }
-#trash { margin-top: 44px; }
+body:not(.public) .workspace { display: flow-root; min-height: 100vh; min-height: 100dvh; }
+#trash { padding-top: 30px; }
 #trash h2 { margin-bottom: 18px; color: var(--muted); }
 #trash .batch-title, #trash .take, #trash .name { cursor: default; }
 #trash .batch-title, #trash .take-info, #trash .clock { touch-action: auto; }
@@ -379,6 +380,7 @@ body.public .batch-title, body.public .clock { touch-action: auto; }
 </head>
 <body>
 <main>
+  <div class="workspace">
   <header>
     <h1><span aria-hidden="true" class="mark"><i></i><i></i><i></i><i></i><i></i></span>Liam Studio</h1>
     <label class="master-volume" title="Playback volume">
@@ -418,6 +420,7 @@ body.public .batch-title, body.public .clock { touch-action: auto; }
     </div>
     <div id="library"></div>
   </section>
+  </div>
   <section hidden id="trash" class="editor-only" aria-labelledby="trash-title">
     <h2 id="trash-title">Trash</h2>
     <div id="trash-list"></div>
