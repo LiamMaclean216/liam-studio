@@ -35,15 +35,16 @@ def unpublished(batches, published):
     return {"batches": changed, "pending": bool(changed or previous.keys() != current.keys())}
 
 
-def snapshot(studio, site):
+def snapshot(studio, site, batches=None):
     from studio import waveform
 
     site.mkdir()
-    shutil.copyfile(Path(__file__).with_name("studio.html"), site / "index.html")
+    # Publishing takes must not also release an in-progress local player.
+    shutil.copyfile(Path(__file__).with_name("docs") / "index.html", site / "index.html")
     (site / ".nojekyll").touch()
     catalogue = {"batches": [], "active": None}
     if studio:
-        catalogue["batches"] = studio.state()["batches"]
+        catalogue["batches"] = studio.state()["batches"] if batches is None else batches
         for batch in catalogue["batches"]:
             folder = site / "take" / batch["id"]
             for take in batch["takes"]:
@@ -59,7 +60,8 @@ def snapshot(studio, site):
             archive = site / "batch" / batch["id"] / "download.zip"
             archive.parent.mkdir(parents=True)
             with archive.open("wb") as output:
-                batch["download"] = studio.archive(batch["id"], output)
+                batch["download"] = studio.archive(
+                    batch["id"], output, included={take["id"] for take in batch["takes"]})
     catalogue["parts"] = {}
     total = 0
     for path in list(site.rglob("*")):
@@ -82,6 +84,8 @@ def snapshot(studio, site):
 
 
 def publish(studio):
+    # Capture Recordings before contacting GitHub. Trash and later takes stay local.
+    batches = studio.state()["batches"] if studio is not None else None
     with tempfile.TemporaryDirectory(prefix="liam-publish-") as work:
         env = os.environ.copy()
         env.update(GH_TOKEN=subprocess.check_output(
@@ -111,7 +115,7 @@ def publish(studio):
             git("add", "-f", "--", "docs/index.html")
             message = "Update Liam Studio player and mobile layout"
         else:
-            batches = snapshot(studio, docs)
+            snapshot(studio, docs, batches)
             git("add", "-f", "-A", "--", "docs")
             message = "Publish Liam Studio library"
         if git("diff", "--cached", "--name-only"):

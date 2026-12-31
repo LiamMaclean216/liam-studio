@@ -369,7 +369,7 @@ class Studio:
             with self.lock:
                 self.publishing = False
 
-    def archive(self, batch, output):
+    def archive(self, batch, output, *, included=None):
         with ExitStack() as files:
             with self.lock:
                 if batch not in self.batches():
@@ -377,7 +377,12 @@ class Studio:
                 name = portable_name(self.label(self.root / batch), self.batch_date(batch))
                 entries = []
                 used_names = set()
-                for take in self.takes(batch):
+                takes = self.takes(batch)
+                if included is not None:
+                    takes = [take for take in takes if take.name in included]
+                    if len(takes) != len(included):
+                        raise ValueError("The batch changed during publishing. Please publish again.")
+                for take in takes:
                     base = portable_name(self.label(take), take.name)
                     filename = base
                     counter = 2

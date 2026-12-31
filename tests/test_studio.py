@@ -1,7 +1,9 @@
 """Exercise the editor with temporary takes and no hardware or GitHub access."""
 
 import json
+from io import BytesIO
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -10,7 +12,7 @@ from zipfile import ZipFile
 
 from crop import read_events
 from listening import FRAME, RATE, Session
-from publish import snapshot
+from publish import ACCOUNT, snapshot
 from studio import Studio
 
 
@@ -97,6 +99,52 @@ class StudioTest(unittest.TestCase):
         self.assertNotIn("unpublished", json.loads(library))
         with ZipFile(site / "batch/default/download.zip") as archive:
             self.assertEqual(set(archive.namelist()), {"idea 1.wav", "idea 1.midi"})
+
+    def test_snapshot_zip_excludes_takes_added_during_publish(self):
+        first = self.take()
+        batches = self.studio.state()["batches"]
+        later = self.take(62)
+        site = self.root.parent / "output"
+        snapshot(self.studio, site, batches)
+        self.assertNotIn(later.name, (site / "library.json").read_text())
+        self.assertFalse((site / "take/default" / later.name).exists())
+        with ZipFile(site / "batch/default/download.zip") as archive:
+            self.assertEqual(set(archive.namelist()), {"idea 1.wav", "idea 1.midi"})
+            self.assertEqual(archive.read("idea 1.midi"), (first / "performance.midi").read_bytes())
+
+    def test_republish_removes_deleted_tracks_batches_and_archives(self):
+        # Exercise the production Git staging path against a disposable local remote.
+        remote = self.root.parent / "remote.git"
+        def git(*args):
+            return subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                                   *args], cwd=self.root.parent, check=True, capture_output=True).stdout
+
+        git("init", "-b", "main", "seed")
+        git("-C", "seed", "commit", "--allow-empty", "-m", "Initial commit")
+        git("clone", "--bare", "seed", str(remote))
+        keep = self.take()
+        discard = self.take(62)
+        self.studio.action("batch")
+        batch = self.studio.active
+        self.take(67)
+        with patch("publish.REMOTE", remote.as_uri()), patch(
+                "publish.subprocess.check_output", side_effect=["test", ACCOUNT] * 2):
+            self.studio.publish()
+            self.studio.edit("delete", {"batch": "default", "take": discard.name})
+            self.studio.edit("delete", {"batch": batch})
+            self.studio.publish()
+
+        tree = git("-C", str(remote), "ls-tree", "-r", "--name-only", "main").decode()
+        self.assertIn(keep.name, tree)
+        self.assertNotIn(discard.name, tree)
+        self.assertNotIn(batch, tree)
+        library = git("-C", str(remote), "show", "main:docs/library.json").decode()
+        self.assertNotIn(discard.name, library)
+        self.assertNotIn(batch, library)
+        data = git("-C", str(remote), "show", "main:docs/batch/default/download.zip")
+        with ZipFile(BytesIO(data)) as archive:
+            self.assertEqual(set(archive.namelist()), {"idea 1.wav", "idea 1.midi"})
+        self.assertEqual(len(self.studio.trash_groups()), 2)
 
     def test_unpublished_changes_survive_restart_and_failed_push(self):
         old = self.take()
