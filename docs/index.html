@@ -97,6 +97,9 @@ h1 { gap: 13px; white-space: nowrap; }
   box-shadow: inset 0 1px 0 #ffffff47, 0 3px 6px #be4b191c;
 }
 #transport:hover:enabled { background: #f65226; }
+.transport:not(.expanded) #transport { opacity: 1; background: transparent; color: var(--muted); box-shadow: none; }
+.transport.ready #transport { color: var(--ink); }
+.transport.ready .symbol { color: var(--accent); }
 .expanded #transport { right: 0; transform: none; background: #ffe8df; color: #b7330e; box-shadow: none; }
 .expanded #transport:hover:enabled { background: #ffdbcd; }
 .symbol { border-radius: 50%; background: currentColor; width: 12px; height: 12px; transition: border-radius .24s; }
@@ -200,61 +203,23 @@ dialog p { margin: 13px 0 0; line-height: 1.5; font-size: 14px; color: var(--mut
 .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 24px; }
 .dialog-actions [value=confirm] { background: var(--ink); color: white; border: 0; }
 .dialog-actions .danger[value=confirm] { background: #c03a19; }
-@keyframes halo { 0%, 20% { box-shadow: 0 0 0 0 #ffffff60; } 75%, 100% { box-shadow: 0 0 0 8px #ffffff00; } }
+@keyframes halo { 0%, 20% { box-shadow: 0 0 0 0 #ff592d42; } 75%, 100% { box-shadow: 0 0 0 8px #ff592d00; } }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px #ff56252a; } }
 @keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes reveal { from { opacity: 0; transform: scaleY(.4); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  header, .transport, .library, .batch, .take, dialog[open] { animation: enter .56s var(--ease) backwards; }
+  header, .transport, .library, .arriving, dialog[open] { animation: enter .56s var(--ease) backwards; }
   .transport { animation-delay: 65ms; }
   .library { animation-delay: 145ms; }
-  .batch, .take { animation-duration: .38s; }
-  .wave { animation: reveal .75s .18s var(--ease) backwards; }
-  .transport:not(.expanded) .symbol { animation: halo 2.2s ease-out infinite; }
+  .arriving { animation-duration: .38s; }
+  .take.arriving .wave { animation: reveal .75s .18s var(--ease) backwards; }
+  .transport.ready .symbol { animation: halo 2.2s ease-out infinite; }
   #downloads:popover-open { animation: enter .16s var(--ease); }
   .expanded .wave { animation: reveal .52s var(--ease); }
   #live-peaks i { transition: height .12s linear; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-}
-@media (max-width: 620px) {
-  main { width: calc(100% - 32px); }
-  header { height: 80px; }
-  h1, h2 { font-size: 21px; }
-  h1 { gap: 8px; }
-  .mark { gap: 2px; }
-  .mark i { width: 3px; }
-  .mark i:nth-child(3) { height: 27px; }
-  .mark i:nth-child(2) { height: 21px; }
-  .master-volume { gap: 7px; }
-  #volume { width: 16vw; }
-  .master-volume output { display: none; }
-  .transport { border-radius: 17px; padding-block: 18px; }
-  .transport-meta { gap: 5px; align-items: start; flex-direction: column-reverse; }
-  .status { font-size: 11px; gap: 5px; }
-  #record-clock { font-size: 29px; }
-  #transport, #batch { font-size: 13px; gap: 7px; padding-inline: 12px; height: 39px; }
-  .symbol { width: 9px; height: 9px; }
-  .transport-head { min-height: 48px; }
-  .library { margin-top: 27px; }
-  .library-head { margin-bottom: 13px; }
-  .batch-title { padding-block: 10px; }
-  .batch-label { gap: 8px; }
-  h3, .take-info .name { font-size: 14px; }
-  .links { gap: 0; }
-  .take { gap: 10px; padding-block: 16px; }
-  .batch-label time { font-size: 11px; }
-  .play { width: 34px; height: 34px; }
-  .clock { font-size: 11px; }
-  .wave { height: 52px; }
-}
-@media (max-width: 390px) {
-  :root { --gutter: 14px; }
-  .batch-label { flex-wrap: wrap; gap: 4px 8px; }
-  #record-clock { font-size: 24px; }
-  #transport { font-size: 12px; padding-inline: 8px; }
-  .take { column-gap: 8px; }
 }
 [hidden], .public .editor-only { display: none !important; }
 .public .take, .public .batch-title { cursor: auto; }
@@ -320,21 +285,80 @@ dialog p { margin: 13px 0 0; line-height: 1.5; font-size: 14px; color: var(--mut
 .drop-before::after, .drop-after::after { inset-inline: 8px; border-radius: 4px; box-shadow: 0 0 8px #ff522a40; }
 .drop-before > .take-info, .drop-before > .play, .drop-before .batch-label { transform: translateY(4px); }
 .take-info, .batch-label { transition: transform .16s var(--ease); }
-@media (max-width: 620px) {
-  .take { column-gap: 6px; }
-  .take .links { gap: 0; }
-  .icon, .icon.download { min-width: 28px; width: 28px; padding: 0; }
-  .has-selection .download { width: auto; }
-  .has-selection .clock { display: none; }
-  .has-selection .selection-text { font-size: 11px; max-width: 80px; white-space: normal; text-align: left; }
-  .actions { gap: 6px; }
-  #batch, #publish, #open-local { font-size: 12px; padding: 0 10px; height: 36px; }
-  .batch-label { flex-wrap: wrap; }
-  .batch-label time { font-size: 11px; }
-  .take-info .name { font-size: 13px; }
-  .clock { font-size: 10px; }
+#trash { margin-top: 44px; }
+#trash h2 { margin-bottom: 18px; color: var(--muted); }
+#trash .batch-title, #trash .take, #trash .name { cursor: default; }
+#trash .batch-title, #trash .take-info, #trash .clock { touch-action: auto; }
+#trash .name { text-decoration: none; }
+#trash .restore { color: #565e57; }
+#trash .restore:hover { color: #be4219; }
+#trash-list:empty::after { content: "Trash is empty."; color: var(--muted); font-size: 14px; }
+body.public .batch-title, body.public .clock { touch-action: auto; }
+@media (pointer: coarse) {
+  .take .wave { touch-action: pan-y pinch-zoom; }
+  .take .wave, .name, .icon { -webkit-touch-callout: none; -webkit-user-select: none; }
+  #downloads a { min-height: 44px; font-size: 14px; }
 }
-
+@media (max-width: 620px) {
+  :root { --gutter: clamp(14px, 4vw, 20px); }
+  main { width: calc(100% - 28px); padding-bottom: calc(46px + env(safe-area-inset-bottom)); }
+  header { height: 78px; gap: 8px; }
+  h1, h2 { font-size: 21px; letter-spacing: -.65px; }
+  h1 { gap: 9px; }
+  .mark { gap: 2px; }
+  .mark i { width: 3px; }
+  .mark i:nth-child(3) { height: 27px; }
+  .mark i:nth-child(2) { height: 21px; }
+  .master-volume { gap: 8px; }
+  #volume { width: clamp(58px, 19vw, 110px); height: 42px; }
+  #volume::-webkit-slider-thumb { width: 16px; height: 16px; }
+  #volume::-moz-range-thumb { width: 16px; height: 16px; }
+  .master-volume output { font-size: 11px; }
+  .transport, .batch { border-radius: 16px; }
+  .transport { padding-block: 16px; }
+  .transport-head { min-height: 52px; }
+  .transport-meta { gap: 4px; align-items: start; flex-direction: column-reverse; }
+  .status { font-size: 11px; gap: 6px; }
+  #record-clock { font-size: clamp(24px, 7vw, 32px); }
+  #transport { font-size: 14px; gap: 8px; padding-inline: 16px; height: 44px; }
+  .symbol { width: 10px; height: 10px; }
+  .library { margin-top: 28px; }
+  #recorder[hidden] ~ .library { margin-top: 8px; }
+  .library-head { margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+  .actions { gap: 7px; margin-left: auto; }
+  #batch, #publish, #open-local { font-size: 13px; padding: 0 11px; height: 40px; gap: 5px; }
+  .batch { margin-bottom: 18px; }
+  .batch-title { padding-block: 9px; gap: 6px; }
+  .batch-label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 9px; }
+  .batch-label svg { grid-row: 1 / 3; width: 18px; }
+  .batch-label time { grid-column: 2; font-size: 11px; }
+  h3, .take-info .name { font-size: 15px; }
+  .take { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 11px; padding-block: 15px; }
+  .take-info { align-self: end; }
+  .take-info .name, .batch-label .name {
+    display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .rename-input { font-size: 16px; }
+  .play { grid-row: 1 / 3; }
+  .clock { grid-area: 2 / 2; align-self: start; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+  .take .links { grid-area: 1 / 3 / 3; }
+  .links { gap: 0; margin-right: -9px; }
+  .icon, .icon.download { min-width: 40px; width: 40px; height: 42px; padding: 0; }
+  .has-selection .download { width: auto; padding-inline: 4px; }
+  .has-selection .selection-text { font-size: 11px; max-width: 58px; white-space: normal; text-align: left; }
+  .wave { height: 58px; }
+  .take .wave { grid-row: 3; margin-top: 10px; }
+  .dialog-actions button { min-height: 44px; }
+}
+@media (max-width: 370px) {
+  h1, h2 { font-size: 19px; }
+  .take { column-gap: 7px; }
+  .icon, .icon.download { min-width: 36px; width: 36px; }
+  .has-selection .download { width: auto; }
+  .clock { font-size: 10px; }
+  #batch, #publish, #open-local { font-size: 12px; padding-inline: 8px; }
+  #transport { font-size: 13px; padding-inline: 11px; }
+}
 </style>
 </head>
 <body>
@@ -356,7 +380,7 @@ dialog p { margin: 13px 0 0; line-height: 1.5; font-size: 14px; color: var(--mut
         <p class="status" role="status"><span id="dot" class="dot"></span><span id="status">Connecting</span></p>
       </div>
       <button id="transport" type="button" disabled>
-        <span class="symbol" aria-hidden="true"></span><span id="action">Start recording</span>
+        <span class="symbol" aria-hidden="true"></span><span id="action">Connecting…</span>
       </button>
     </div>
     <div class="monitor">
@@ -378,6 +402,10 @@ dialog p { margin: 13px 0 0; line-height: 1.5; font-size: 14px; color: var(--mut
     </div>
     <div id="library"></div>
   </section>
+  <section hidden id="trash" class="editor-only" aria-labelledby="trash-title">
+    <h2 id="trash-title">Trash</h2>
+    <div id="trash-list"></div>
+  </section>
 </main>
 <div id="downloads" popover="manual" aria-label="Download take"></div>
 <dialog id="crop-dialog">
@@ -390,16 +418,7 @@ dialog p { margin: 13px 0 0; line-height: 1.5; font-size: 14px; color: var(--mut
     </div>
   </form>
 </dialog>
-<dialog id="editor" aria-labelledby="editor-title">
-  <form method="dialog">
-    <h2 id="editor-title"></h2>
-    <p id="editor-description"></p>
-    <div class="dialog-actions">
-      <button value="cancel" formnovalidate>Cancel</button>
-      <button class="danger" id="editor-confirm" value="confirm">Delete</button>
-    </div>
-  </form>
-</dialog>
+
 <script>
 const get = id => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -415,13 +434,13 @@ const transport = get("transport");
 const batchButton = get("batch");
 const volume = get("volume");
 let status = "idle";
-let signature = "";
+
 let busy = false;
 let available = false;
 let refreshing = false;
 let mutationError = "";
-let pendingDelete;
-let activeAudio;
+
+let activePlayer;
 let meterPending = false;
 let audioContext, masterGain;
 function showVolume() {
@@ -448,6 +467,7 @@ function icon(kind) {
     folder: "M2 18V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z",
     download: "M12 3v11m-5-5 5 5 5-5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
     trash: "M3 6h18M9 6V3h6v3M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7",
+    restore: "M4 4v6h6 M4 10a8.5 8.5 0 1 1 1 8",
   };
   const ns = "http://www.w3.org/2000/svg";
   const image = document.createElementNS(ns, "svg");
@@ -506,7 +526,7 @@ async function updateMeter() {
 }
 const publicPage = location.hostname !== "127.0.0.1";
 const site = "https://liammaclean216.github.io/liam-studio/";
-const local = "http://127.0.0.1:8765/";
+
 const params = new URLSearchParams(location.hash.slice(1));
 if (location.hash) history.replaceState(null, "", location.pathname);
 let parts = {};
@@ -549,11 +569,33 @@ function downloadLink(link, path, name, selection) {
 }
 
 function stopAudio() {
-  if (activeAudio) {
-    activeAudio.pause();
-    activeAudio.currentTime = 0;
-    activeAudio.dispatchEvent(new Event("timeupdate"));
-    activeAudio = null;
+  const previous = activePlayer;
+  activePlayer = null;
+  previous?.reset();
+}
+function activate(player) {
+  if (activePlayer === player) return;
+  stopAudio();
+  activePlayer = player;
+}
+let editorSession;
+async function watchPiano() {
+  editorSession?.abort();
+  const controller = editorSession = new AbortController();
+  while (!controller.signal.aborted) {
+    try {
+      const response = await fetch("/api/listen", {
+        method: "POST", headers: {Accept: "text/event-stream"}, signal: controller.signal
+      });
+      if (response.status === 403) return;
+      if (response.ok) {
+        const reader = response.body.getReader();
+        while (!(await reader.read()).done) refresh();
+      }
+    } catch {
+      if (controller.signal.aborted) return;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1500));
   }
 }
 async function openStudio() {
@@ -562,13 +604,7 @@ async function openStudio() {
     if (params.get("linked")) localStorage.setItem(key, params.get("linked"));
     const linked = localStorage.getItem(key);
     if (linked) {
-      get("recorder").hidden = false;
-      transport.disabled = false;
       get("open-local").hidden = false;
-      transport.onclick = () => {
-        stopAudio();
-        location.assign(local + "#record=" + encodeURIComponent(linked));
-      };
     }
     const response = await fetch("./library.json", {cache: "no-store"});
     if (!response.ok) throw new Error("The published library is unavailable.");
@@ -588,10 +624,10 @@ async function openStudio() {
   }
   await refresh();
   if (!available) return;
-  if (params.get("record") && params.get("record") === localStorage.getItem(key) && status === "idle") {
-    await change("start");
-  }
-  transport.onclick = () => change(status === "recording" ? "stop" : "start");
+  watchPiano();
+  window.addEventListener("pagehide", () => editorSession?.abort());
+  window.addEventListener("pageshow", event => { if (event.persisted) watchPiano(); });
+  transport.onclick = () => { if (status === "recording") change("stop"); };
   batchButton.onclick = () => change("batch");
   publishButton.onclick = async () => {
     if (busy || !confirm("Publish all visible recordings and their MIDI and WAV downloads publicly on GitHub Pages? Earlier versions can remain in Git history.")) return;
@@ -842,35 +878,36 @@ function takePlayer(batch, take) {
     if (bounds.top < innerHeight + 300 && bounds.bottom >= 0) loadWaveform();
   });
 
-  button.onclick = async () => {
-    if (!audio.paused) {
-      audio.pause();
-      return;
-    }
-    if (activeAudio !== audio) stopAudio();
-    activeAudio = audio;
+  async function play() {
+    if (disposed || !audio.paused) return;
+    activate(api);
     try {
       source ??= connectAudio(audio);
       await audioContext.resume();
       if (parts[path] && !objectUrl) {
         const blob = await getFile(path);
-        if (disposed || activeAudio !== audio) return;
+        if (disposed || activePlayer !== api) return;
         audio.src = objectUrl = URL.createObjectURL(blob);
         setPosition(position);
       }
       if (selection && position >= selection.end) setPosition(selection.start);
-      if (activeAudio === audio && !disposed) await audio.play();
+      if (activePlayer === api && !disposed) await audio.play();
     } catch (error) {
       if (error.name !== "AbortError") message("Couldn’t play “" + title + "”.");
     }
+  }
+  button.onclick = () => audio.paused ? play() : audio.pause();
+  button.setAttribute("aria-keyshortcuts", "Space");
+  seek.oninput = () => {
+    activate(api);
+    setPosition(Number(seek.value) / 1000);
   };
-  seek.oninput = () => setPosition(Number(seek.value) / 1000);
   audio.onplay = audio.onpause = playerStatus;
   audio.onended = () => {
-    if (selection && activeAudio === audio) {
+    if (selection && activePlayer === api) {
       setPosition(selection.start);
       audio.play().catch(playerStatus);
-    } else playerStatus();
+    } else { setPosition(0); playerStatus(); }
   };
   audio.ontimeupdate = audio.onseeked = update;
   audio.onloadedmetadata = () => setDuration(audio.duration);
@@ -890,12 +927,21 @@ function takePlayer(batch, take) {
   }
   const api = {
     player,
+    play,
+    toggle() { button.click(); },
+    reset() {
+      if (selectedPlayer === api) clearSelection();
+      audio.pause();
+      setPosition(0);
+      player.classList.remove("playing");
+    },
     name(value) { title = value; playerStatus(); },
     range() {
       return selection && {start: selection.start * duration, end: selection.end * duration};
     },
     select(a, b, keepPosition = false) {
       if (!duration) return;
+      activate(api);
       if (selectedPlayer !== api) clearSelection();
       selectedPlayer = api;
       const width = Math.min(1, .051 / duration);
@@ -908,6 +954,7 @@ function takePlayer(batch, take) {
     },
     adjust(mode, anchor, x) {
       if (mode === "click") {
+        activate(api);
         if (selection && (x < selection.start || x >= selection.end)) clearSelection();
         setPosition(x);
       }
@@ -923,7 +970,7 @@ function takePlayer(batch, take) {
       observer.disconnect();
       audio.pause();
       source?.disconnect();
-      if (activeAudio === audio) activeAudio = undefined;
+      if (activePlayer === api) activePlayer = null;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       cancelAnimationFrame(frame);
     }
@@ -931,7 +978,7 @@ function takePlayer(batch, take) {
   return api;
 }
 function nameControl(batch, take, name) {
-  if (publicPage) return node("span", "name", name);
+  if (publicPage || batch.startsWith("deleted")) return node("span", "name", name);
   const button = node("button", "name", name);
   button.type = "button";
   button.title = "Click to rename";
@@ -1003,17 +1050,18 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape") closeMenu();
 });
 
-function editControls(batch, take, name, count, archiveName) {
+function editControls(batch, take, name, archiveName) {
   const controls = node("div", "links");
-  if (!take) {
+  const trashed = batch.startsWith("deleted");
+  if (!take && !trashed) {
     const zip = node("a", "icon zip");
     downloadLink(zip, `batch/${batch}/download.zip`, archiveName || name + ".zip");
     zip.title = "Download ZIP";
     zip.setAttribute("aria-label", `Download ZIP for ${name}`);
     zip.append(icon("download"));
     controls.append(zip);
-  } else {
-    if (!publicPage) {
+  } else if (take) {
+    if (!publicPage && !trashed) {
       const crop = node("button", "icon crop");
       crop.title = "Crop take";
       crop.setAttribute("aria-label", crop.title);
@@ -1031,33 +1079,38 @@ function editControls(batch, take, name, count, archiveName) {
     controls.append(download);
   }
   if (publicPage) return controls;
+  if (trashed) {
+    const id = batch === "deleted" ? take : take ? null : batch.slice("deleted-".length);
+    if (id) {
+      const restore = node("button", "icon restore");
+      restore.title = "Restore " + (take ? "track" : "batch");
+      restore.append(icon("restore"));
+      restore.setAttribute("aria-label", "Restore " + name);
+      restore.onclick = () => change("restore", {id});
+      controls.append(restore);
+    }
+    return controls;
+  }
   const button = node("button", "icon delete");
   button.type = "button";
   button.title = `Delete ${take ? "take" : "batch"}`;
   button.setAttribute("aria-label", `Delete ${take ? "take" : "batch"} ${name}`);
   button.append(icon("trash"));
-  button.addEventListener("click", () => confirmDelete(batch, take, name, count));
+  button.addEventListener("click", () => { if (!busy) change("delete", {batch, take}); });
   controls.append(button);
   return controls;
 }
-function confirmDelete(batch, take, name, count) {
-  if (busy) return;
-  const editor = get("editor");
-  pendingDelete = {batch, take};
-  get("editor-title").textContent = take ? "Delete take" : "Delete batch";
-  const description = get("editor-description");
-  const item = take || !count ? `“${name}”` : `“${name}” and its ${count} ${count === 1 ? "take" : "takes"}`;
-  description.textContent = `Move ${item} to the local trash folder?`;
-  editor.showModal();
-  editor.querySelector("[value=cancel]").focus();
-}
-get("editor").querySelector("form").addEventListener("submit", event => {
-  event.preventDefault();
-  get("editor").close();
-  if (event.submitter?.value === "confirm") change("delete", pendingDelete);
-});
 const list = get("library");
 let drag;
+document.addEventListener("keydown", event => {
+  if (event.code !== "Space" || event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
+      event.target.closest("input:not([type=range]), textarea, [contenteditable], dialog, #downloads, summary") ||
+      document.querySelector("dialog[open]")) return;
+  const current = activePlayer || list.querySelector(".take")?.takePlayer;
+  if (!current) return;
+  event.preventDefault();
+  if (!event.repeat && !drag && status === "idle") current.toggle();
+});
 function clearTarget() {
   drag.marker?.classList.remove("drop-before", "drop-after");
   drag.move = null;
@@ -1093,15 +1146,16 @@ function scrollDrag() {
   drag.frame = requestAnimationFrame(scrollDrag);
 }
 list.addEventListener("dragstart", event => event.preventDefault());
-list.addEventListener("pointerdown", event => {
+document.querySelector("main").addEventListener("pointerdown", event => {
   if (drag || busy || event.button !== 0 || event.target.closest(".rename-input")) return;
   const row = event.target.closest(".take");
   const panel = event.target.closest(".batch");
   const wave = event.target.closest(".wave");
-  if (!panel || (publicPage && !wave)) return;
+  const readOnly = publicPage || !!panel?.closest("#trash");
+  if (!panel || (readOnly && !wave)) return;
   const rect = wave?.getBoundingClientRect();
   drag = {
-    pointer: event.pointerId, source: row || panel, batch: panel.dataset.id, take: row?.dataset.id,
+    readOnly, pointer: event.pointerId, source: row || panel, batch: panel.dataset.id, take: row?.dataset.id,
     x: event.clientX, y: event.clientY, wave, rect, mode: event.target.closest(".playhead") ? "cursor" :
       event.target.closest(".left") ? "left" : event.target.closest(".right") ? "right" : "select",
     anchor: wave && (event.clientX - rect.left) / rect.width
@@ -1114,9 +1168,14 @@ document.addEventListener("pointermove", event => {
     const dx = Math.abs(event.clientX - drag.x);
     const dy = Math.abs(event.clientY - drag.y);
     if (dx + dy < 5) return;
+    if (drag.wave && event.pointerType === "touch" && dy > dx && drag.mode === "select") {
+      endDrag(false);
+      return;
+    }
     list.setPointerCapture(event.pointerId);
-    if (drag.wave && (publicPage || dx >= dy)) {
+    if (drag.wave && (drag.readOnly || dx >= dy || drag.mode !== "select")) {
       drag.editing = true;
+      if (drag.mode === "select") stopAudio();
     } else {
       const surface = drag.take ? drag.source : drag.source.querySelector(".batch-title");
       const box = surface.getBoundingClientRect();
@@ -1145,12 +1204,13 @@ document.addEventListener("pointermove", event => {
 });
 async function endDrag(commit) {
   if (!drag) return;
-  const {pointer, source, ghost, move, frame, wave, editing, anchor} = drag;
+  const {pointer, source, ghost, move, frame, wave, editing, anchor, mode} = drag;
   cancelAnimationFrame(frame);
   clearTarget();
   drag = null;
   if (list.hasPointerCapture(pointer)) list.releasePointerCapture(pointer);
   if (commit && wave && !ghost && !editing) source.takePlayer.adjust("click", anchor, anchor);
+  if (commit && editing && mode === "select" && source.takePlayer.range()) source.takePlayer.play();
   ghost?.remove();
   source.classList.remove("drag-source");
   document.body.classList.remove("dragging");
@@ -1176,14 +1236,34 @@ document.addEventListener("keydown", event => {
     clearSelection();
   }
 });
-function library(state) {
+function place(parent, item, before) {
+  if (item === before) return;
+  if (item.isConnected && parent.moveBefore) parent.moveBefore(item, before);
+  else parent.insertBefore(item, before);
+}
+function library(state, target = list) {
   const next = JSON.stringify([state.active, state.batches]);
-  if (next === signature || drag || document.querySelector(".rename-input")) return;
-  signature = next;
-  const target = get("library");
+  if (next === target.signature || drag || document.querySelector(".rename-input")) return;
+  target.signature = next;
+  const trashed = target !== list;
   const existing = new Map(Array.from(target.children, group => [group.dataset.id, group]));
-  state.batches.forEach(group => {
-    const panel = existing.get(group.id) || node("section", "batch");
+  // Take IDs survive moves between batches, even when their file URLs change.
+  const knownTakes = new Set(Array.from(target.querySelectorAll(".take"), row => row.dataset.id));
+  const groups = new Map(state.batches.map(group => [group.id, group]));
+  for (const [id, panel] of existing) {
+    panel.classList.remove("arriving");
+    const remaining = new Set(groups.get(id)?.takes.map(take => take.id));
+    for (const row of panel.querySelectorAll(".take")) {
+      row.classList.remove("arriving");
+      if (!remaining.has(row.dataset.id)) {
+        row.takePlayer.close();
+        row.remove();
+      }
+    }
+    if (!groups.has(id)) panel.remove();
+  }
+  state.batches.forEach((group, index) => {
+    const panel = existing.get(group.id) || node("section", trashed ? "batch" : "batch arriving");
     panel.dataset.id = group.id;
     const prior = new Map(Array.from(panel.querySelectorAll(".take"), row => [row.dataset.id, row]));
     const name = group.name || group.created || "Recordings";
@@ -1196,7 +1276,7 @@ function library(state) {
     if (group.name && group.created && group.name !== group.created) {
       details.append(node("time", "", group.created));
     }
-    title.append(details, editControls(group.id, null, name, group.takes.length, group.download));
+    title.append(details, editControls(group.id, null, name, group.download));
     if (panel.firstChild) panel.firstChild.replaceWith(title);
     else panel.append(title);
     panel.querySelector(".empty")?.remove();
@@ -1212,6 +1292,7 @@ function library(state) {
       const row = prior.get(take) || node("div", "take");
       const takeName = customName || take;
       if (!prior.has(take)) {
+        if (!trashed && !knownTakes.has(take)) row.classList.add("arriving");
         row.dataset.id = take;
         row.dataset.revision = revision;
         row.takePlayer = takePlayer(group.id, take);
@@ -1225,27 +1306,22 @@ function library(state) {
         const controls = row.querySelector(".links");
         controls.replaceWith(editControls(group.id, take, takeName));
       }
-      if (after.nextSibling !== row) after.after(row);
+      place(panel, row, after.nextSibling);
       after = row;
-      prior.delete(take);
     }
-    for (const row of prior.values()) {
-      row.takePlayer.close();
-      row.remove();
-    }
-    const expected = target.children[state.batches.indexOf(group)];
-    if (expected !== panel) target.insertBefore(panel, expected || null);
-    existing.delete(group.id);
+    place(target, panel, target.children[index] || null);
   });
-  for (const panel of existing.values()) {
-    for (const row of panel.querySelectorAll(".take")) row.takePlayer.close();
-    panel.remove();
-  }
+}
+function showTrash(groups) {
+  if (publicPage || !groups) return;
+  get("trash").hidden = false;
+  library({batches: groups}, get("trash-list"));
 }
 function buttons() {
-  transport.disabled = busy || !available || status === "saving";
+  transport.disabled = busy || !available || status !== "recording";
   batchButton.disabled = busy || !available || status !== "idle";
   publishButton.disabled = batchButton.disabled;
+  for (const button of get("trash-list").querySelectorAll(".restore")) button.disabled = batchButton.disabled;
 }
 function message(text) {
   get("error").textContent = text || "";
@@ -1255,10 +1331,12 @@ function show(state) {
   available = true;
   const previousStatus = status;
   status = state.status;
+  showTrash(state.trash);
   buttons();
   get("status").textContent = {idle: "Ready", recording: "Recording", saving: "Saving take"}[status];
   get("dot").className = `dot ${status}`;
-  get("action").textContent = status === "recording" ? "Stop recording" : status === "saving" ? "Saving…" : "Start recording";
+  get("action").textContent = status === "recording" ? "Stop recording" : status === "saving" ? "Saving…" : state.ready ? "Listening for piano" : "Waiting for P-525";
+  get("recorder").classList.toggle("ready", state.ready && status === "idle");
   transport.classList.toggle("recording", status === "recording");
   get("recorder").classList.toggle("recording", status === "recording");
   if (previousStatus !== status && status === "idle") paintMeter([], 0);
@@ -1309,7 +1387,6 @@ async function refresh() {
   }
 }
 async function change(action, data) {
-  if (action === "start") { clearSelection(); stopAudio(); }
   busy = true;
   mutationError = "";
   buttons();
