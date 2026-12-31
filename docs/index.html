@@ -72,9 +72,8 @@ h1 { gap: 13px; white-space: nowrap; }
 }
 .expanded .transport-meta { opacity: 1; transform: none; transition-delay: .12s; }
 .expanded { background: white; }
-.monitor { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .46s var(--ease), opacity .32s, margin .46s var(--ease); }
-.monitor > div { overflow: hidden; min-height: 0; }
-.expanded .monitor { grid-template-rows: 1fr; opacity: 1; margin-top: 20px; }
+.monitor { height: 0; overflow: hidden; }
+.expanded .monitor { height: auto; margin-top: 20px; }
 .monitor .peaks { color: var(--accent); }
 #record-clock {
   font-family: "Inter", sans-serif; font-weight: 480; font-size: clamp(38px, 4.7vw, 56px);
@@ -138,7 +137,13 @@ body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
   font: inherit; color: inherit; font-weight: 580; font-size: 15px;
   padding: 0; border: 0; border-radius: 3px; background: #fff2eb;
 }
-.batch-label h3, .take-info { position: relative; }
+.batch-label h3, .take-info { position: relative; display: flex; align-items: center; gap: 9px; }
+.unpublished, #publish.pending::after {
+  display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 50%;
+  background: #ed8d33; box-shadow: 0 0 0 3px #ed8d331a;
+}
+#publish.pending::after { content: ""; margin-left: 8px; background: #ffae5f; }
+.editing ~ .unpublished { visibility: hidden; }
 .batch-label h3 { flex: 1; }
 .name.editing { visibility: hidden; }
 .name { display: inline; text-align: left; overflow-wrap: anywhere; letter-spacing: inherit; }
@@ -156,7 +161,7 @@ body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
 .take + .take { border-top: 1px solid var(--edge); }
 .player { display: contents; }
 .player audio { display: none; }
-.take-info { grid-column: 2; grid-row: 1; min-width: 0; gap: 3px; align-items: flex-start; flex-direction: column; }
+.take-info { grid-column: 2; grid-row: 1; min-width: 0; }
 .take-info .name { font-size: 15px; letter-spacing: -.24px; font-weight: 570; }
 .batch-label time { color: var(--muted); font-size: 12px; white-space: nowrap; font-weight: 450; }
 #downloads {
@@ -206,16 +211,13 @@ dialog p { margin: 13px 0 0; line-height: 1.5; font-size: 14px; color: var(--mut
 @keyframes halo { 0%, 20% { box-shadow: 0 0 0 0 #ff592d42; } 75%, 100% { box-shadow: 0 0 0 8px #ff592d00; } }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px #ff56252a; } }
 @keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes reveal { from { opacity: 0; transform: scaleY(.4); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
   header, .transport, .library, .arriving, dialog[open] { animation: enter .56s var(--ease) backwards; }
   .transport { animation-delay: 65ms; }
   .library { animation-delay: 145ms; }
   .arriving { animation-duration: .38s; }
-  .take.arriving .wave { animation: reveal .75s .18s var(--ease) backwards; }
   .transport.ready .symbol { animation: halo 2.2s ease-out infinite; }
   #downloads:popover-open { animation: enter .16s var(--ease); }
-  .expanded .wave { animation: reveal .52s var(--ease); }
   #live-peaks i { transition: height .12s linear; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -340,6 +342,7 @@ body.public .batch-title, body.public .clock { touch-action: auto; }
   #recorder[hidden] ~ .library { margin-top: 8px; }
   .library-head { margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
   .actions { gap: 7px; margin-left: auto; }
+  #publish.pending::after { margin-left: 1px; }
   #batch, #publish, #open-local { font-size: 13px; padding: 0 11px; height: 40px; gap: 5px; }
   .batch { margin-bottom: 18px; }
   .batch-title { padding-block: 9px; gap: 6px; }
@@ -655,8 +658,9 @@ async function openStudio() {
     buttons();
     publishButton.textContent = "Publishing…";
     try {
-      await request("publish");
-      publishButton.textContent = "Published";
+      const result = await request("publish");
+      if (result.batches) show(result);
+      publishButton.textContent = "Pushed";
       setTimeout(() => { publishButton.textContent = "Publish"; }, 4000);
     } catch (error) {
       publishButton.textContent = "Publish";
@@ -1284,8 +1288,20 @@ function place(parent, item, before) {
   if (item.isConnected && parent.moveBefore) parent.moveBefore(item, before);
   else parent.insertBefore(item, before);
 }
+function markUnpublished(container, pending) {
+  const dot = container.querySelector(".unpublished");
+  if (!pending) {
+    dot?.remove();
+  } else if (!dot) {
+    const indicator = node("span", "unpublished");
+    indicator.title = "Unpublished changes";
+    indicator.setAttribute("role", "img");
+    indicator.setAttribute("aria-label", indicator.title);
+    container.append(indicator);
+  }
+}
 function library(state, target = list) {
-  const next = JSON.stringify([state.active, state.batches]);
+  const next = JSON.stringify([state.active, state.batches, state.unpublished]);
   if (next === target.signature || drag || document.querySelector(".rename-input")) return;
   target.signature = next;
   const trashed = target !== list;
@@ -1315,6 +1331,8 @@ function library(state, target = list) {
     details.append(icon("folder"));
     const heading = node("h3");
     heading.append(nameControl(group.id, null, name));
+    const pending = state.unpublished?.batches[group.id];
+    markUnpublished(heading, !!pending);
     details.append(heading);
     if (group.name && group.created && group.name !== group.created) {
       details.append(node("time", "", group.created));
@@ -1349,6 +1367,7 @@ function library(state, target = list) {
         const controls = row.querySelector(".links");
         controls.replaceWith(editControls(group.id, take, takeName));
       }
+      markUnpublished(row.querySelector(".take-info"), pending?.includes(take));
       place(panel, row, after.nextSibling);
       after = row;
     }
@@ -1374,6 +1393,10 @@ function show(state) {
   available = true;
   const previousStatus = status;
   status = state.status;
+  const pending = !!state.unpublished?.pending;
+  publishButton.classList.toggle("pending", pending);
+  publishButton.title = pending ? "Publish outstanding changes" : "Up to date with GitHub";
+  publishButton.setAttribute("aria-label", pending ? "Publish unpublished changes" : "Publish");
   showTrash(state.trash);
   buttons();
   get("status").textContent = {idle: "Ready", recording: "Recording", saving: "Saving take"}[status];

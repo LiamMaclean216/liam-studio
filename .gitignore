@@ -1,0 +1,12 @@
+# Local library, unpublished work, Trash and machine state
+/takes/
+/*.wav
+/*.mid
+/*.midi
+/*.zip
+/.env
+/.env.*
+/owner
+__pycache__/
+*.py[cod]
+.venv/

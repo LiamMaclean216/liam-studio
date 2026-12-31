@@ -1,0 +1,8 @@
+[Unit]
+Description=Liam Studio on-demand recorder
+
+[Service]
+Environment=PATH=%h/.nix-profile/bin:/run/current-system/sw/bin
+WorkingDirectory=%h/yamaha-midi
+UMask=0077
+ExecStart=%h/.nix-profile/bin/python -B %h/yamaha-midi/studio.py --socket-activated
